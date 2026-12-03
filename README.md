@@ -1,6 +1,6 @@
 # YouTube Remote
 
-Controle o YouTube do PC pelo celular, no estilo Spotify Connect.
+Controle o YouTube e o YouTube Music do PC pelo celular, no estilo Spotify Connect.
 **Sem conta, sem cadastro, sem pedir dados.** Instale a extensão, leia o QR code com o celular e pronto.
 
 ## O que dá para fazer pelo celular
@@ -14,13 +14,13 @@ Controle o YouTube do PC pelo celular, no estilo Spotify Connect.
 ## Como usar
 
 1. Instale a extensão YouTube Remote no Chrome ou no Edge.
-2. Abra um vídeo no YouTube.
+2. Abra um vídeo no YouTube ou uma música no YouTube Music.
 3. Clique no ícone da extensão. Vai aparecer um QR code.
 4. Leia o QR com a câmera do celular e abra o link.
 
 O indicador no topo da tela do celular mostra:
 - 🟢 **Conectado**: tudo certo.
-- 🟡 **PC offline**: a aba do YouTube está fechada.
+- 🟡 **PC offline**: nenhuma aba do YouTube ou do YouTube Music aberta.
 - 🔴 **Sem conexão**: o celular está sem internet.
 
 Dica: adicione a página à tela inicial do celular para abrir como um app.
@@ -35,7 +35,7 @@ Dica: adicione a página à tela inicial do celular para abrir como um app.
 - O QR code leva esse código para o celular, e os dois entram na mesma "sala".
 - O servidor só repassa os comandos e o que está tocando. Ele não guarda nada.
 - O código funciona como senha: só quem leu o QR consegue controlar o player.
-- Com várias abas do YouTube abertas, só a última que você usou responde.
+- Com várias abas abertas (YouTube e YouTube Music), só a última que você usou responde.
 - Se a conexão cair, PC e celular reconectam sozinhos.
 
 ## Estrutura

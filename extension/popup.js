@@ -30,7 +30,7 @@
   }
 
   if (!status) {
-    elStatus.textContent = "Abra um vídeo no YouTube para começar.";
+    elStatus.textContent = "Abra o YouTube ou o YouTube Music para começar.";
   } else if (status.conectado) {
     elStatus.textContent = `🟢 Conectado: ${status.titulo || "YouTube"}`;
   } else {

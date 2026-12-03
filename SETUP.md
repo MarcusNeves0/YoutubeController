@@ -38,7 +38,7 @@ npx wrangler deploy    # sobe para a Cloudflare
    - Build output directory: **`web`**
 4. Guarde a URL gerada, algo como `https://youtube-remote.pages.dev`.
 
-*(Opcional)* Para aceitar conexões só do seu site, preencha `ORIGENS_PERMITIDAS` em [worker/wrangler.toml](worker/wrangler.toml) e faça o deploy de novo.
+*(Opcional)* Para aceitar conexões só do seu site, preencha `ORIGENS_PERMITIDAS` em [worker/wrangler.toml](worker/wrangler.toml) com a URL do Pages, `https://www.youtube.com` e `https://music.youtube.com`, e faça o deploy de novo.
 
 ## 3. Extensão
 
@@ -53,7 +53,7 @@ npx wrangler deploy    # sobe para a Cloudflare
 | Sintoma | Solução |
 |---------|---------|
 | Erro de plano grátis no deploy | Confira se o `wrangler.toml` tem `new_sqlite_classes` (e não `new_classes`). |
-| Próxima ou anterior pararam de funcionar | O YouTube mudou os seletores. Atualize `SELETORES` em [extension/content.js](extension/content.js). |
+| Próxima ou anterior pararam de funcionar | O YouTube (ou o Music) mudou os seletores. Atualize `SELETORES` em [extension/content.js](extension/content.js). |
 | Popup avisa "Configure WORKER_URL…" | Preencha [extension/config.js](extension/config.js) e recarregue a extensão. |
 
 **Limite do plano grátis:** 100 mil requisições por dia (as mensagens de WebSocket contam na proporção de 20:1). Para uso pessoal, sobra.

@@ -1,12 +1,28 @@
-// Roda dentro do youtube.com: controla o <video> e envia o estado para o celular.
+// Roda dentro do youtube.com e do music.youtube.com: controla o <video> e envia o estado para o celular.
 // CONFIG e urlWebSocket() vêm de config.js (carregado antes, pelo manifest).
 
-// Seletores do YouTube: eles PODEM MUDAR. Se próxima/anterior pararem, atualize aqui.
-const SELETORES = {
-  video: "#movie_player video.html5-main-video, video.html5-main-video, #movie_player video",
-  proxima: ".ytp-next-button",
-  anterior: ".ytp-prev-button",
-};
+// Seletores de cada site: eles PODEM MUDAR. Se próxima/anterior pararem, atualize aqui.
+const EH_MUSIC = location.hostname === "music.youtube.com";
+
+const SELETORES = EH_MUSIC
+  ? {
+      // YouTube Music
+      video: "ytmusic-player video, video.html5-main-video, video",
+      proxima: "ytmusic-player-bar .next-button",
+      anterior: "ytmusic-player-bar .previous-button",
+      titulo: "ytmusic-player-bar .title",
+      canal: "ytmusic-player-bar .byline a, ytmusic-player-bar .byline",
+      capa: "ytmusic-player-bar img.image",
+    }
+  : {
+      // YouTube normal
+      video: "#movie_player video.html5-main-video, video.html5-main-video, #movie_player video",
+      proxima: ".ytp-next-button",
+      anterior: ".ytp-prev-button",
+      titulo: "#title h1, h1.ytd-watch-metadata",
+      canal: "#owner #channel-name a",
+      capa: null,
+    };
 
 const BACKOFF_MS = [1000, 2000, 5000, 10000];
 const PING_MS = 20000;
@@ -37,16 +53,29 @@ function idDoVideo() {
   return new URL(location.href).searchParams.get("v");
 }
 
+function textoDe(seletor) {
+  return seletor ? document.querySelector(seletor)?.textContent?.trim() || "" : "";
+}
+
+function capaFallback() {
+  const img = SELETORES.capa && document.querySelector(SELETORES.capa)?.src;
+  if (img && img.startsWith("https://")) return img;
+  const id = idDoVideo();
+  return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : "";
+}
+
 function lerEstado() {
   const v = video();
   const md = navigator.mediaSession?.metadata;
   const artes = md?.artwork ? Array.from(md.artwork) : [];
-  const id = idDoVideo();
   return {
     tipo: "estado",
-    titulo: md?.title || document.title.replace(/^\(\d+\)\s*/, "").replace(/ - YouTube$/, ""),
-    canal: md?.artist || document.querySelector("#owner #channel-name a")?.textContent?.trim() || "",
-    capa: artes.length ? artes[artes.length - 1].src : id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : "",
+    titulo:
+      md?.title ||
+      textoDe(SELETORES.titulo) ||
+      document.title.replace(/^\(\d+\)\s*/, "").replace(/ - YouTube( Music)?$/, ""),
+    canal: md?.artist || textoDe(SELETORES.canal),
+    capa: artes.length ? artes[artes.length - 1].src : capaFallback(),
     tocando: v ? !v.paused && !v.ended : false,
     tempo: v ? Number(v.currentTime.toFixed(1)) : 0,
     duracao: v && Number.isFinite(v.duration) ? Math.round(v.duration) : 0,
@@ -66,7 +95,7 @@ function executar(acao, valor) {
     case "proxima": {
       const botao = document.querySelector(SELETORES.proxima);
       if (visivel(botao)) botao.click();
-      else apertarAtalho("N", true); // Shift+N = próximo vídeo
+      else if (!EH_MUSIC) apertarAtalho("N", true); // Shift+N = próximo vídeo (só no YouTube normal)
       break;
     }
 
@@ -105,6 +134,19 @@ function observarVideo() {
   videosObservados.add(v);
   for (const ev of ["play", "pause", "ended", "volumechange", "seeked", "loadedmetadata", "durationchange"]) {
     v.addEventListener(ev, agendarEstado);
+  }
+  // Música nova carregada: o título/capa do mediaSession às vezes chega um pouco depois.
+  v.addEventListener("loadedmetadata", () => setTimeout(enviarEstado, 1500));
+}
+
+// Detecta troca de música/vídeo nos dois sites (o YouTube Music não usa yt-navigate-finish).
+let ultimaFaixa = "";
+function verificarTrocaDeFaixa() {
+  const md = navigator.mediaSession?.metadata;
+  const faixa = `${md?.title || ""}|${md?.artist || ""}|${location.href}`;
+  if (faixa !== ultimaFaixa) {
+    ultimaFaixa = faixa;
+    agendarEstado();
   }
 }
 
@@ -240,8 +282,11 @@ document.addEventListener("yt-navigate-finish", () => {
   setTimeout(enviarEstado, 1500); // o mediaSession às vezes atualiza um pouco depois
 });
 
-// O <video> pode aparecer depois do carregamento.
-setInterval(observarVideo, 2000);
+// O <video> pode aparecer depois do carregamento, e a faixa pode trocar sozinha.
+setInterval(() => {
+  observarVideo();
+  verificarTrocaDeFaixa();
+}, 1000);
 
 (async function iniciar() {
   const r = await mensagemExtensao({ tipo: "obterSala" });

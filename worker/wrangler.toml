@@ -4,7 +4,7 @@ compatibility_date = "2026-12-01"
 
 # Origens que podem abrir o WebSocket. Separe por vírgula.
 # Coloque aqui o domínio do seu Pages depois do primeiro deploy, ex.:
-# ORIGENS_PERMITIDAS = "https://youtube-remote.pages.dev,https://www.youtube.com"
+# ORIGENS_PERMITIDAS = "https://youtube-remote.pages.dev,https://www.youtube.com,https://music.youtube.com"
 # Vazio = aceita qualquer origem (o código da sala continua sendo a "senha").
 [vars]
 ORIGENS_PERMITIDAS = ""

@@ -1,7 +1,7 @@
 // Service worker: guarda o código da sala e decide qual aba do YouTube responde
 // (só a última focada mantém a conexão aberta).
 
-const PADRAO_YOUTUBE = "https://www.youtube.com/*";
+const PADROES_YOUTUBE = ["https://www.youtube.com/*", "https://music.youtube.com/*"];
 
 async function obterSala() {
   let { sala } = await chrome.storage.local.get("sala");
@@ -19,7 +19,7 @@ async function obterAbaAtiva() {
 
 async function definirAbaAtiva(tabId) {
   await chrome.storage.session.set({ abaAtiva: tabId });
-  const abas = await chrome.tabs.query({ url: PADRAO_YOUTUBE });
+  const abas = await chrome.tabs.query({ url: PADROES_YOUTUBE });
   for (const aba of abas) {
     chrome.tabs.sendMessage(aba.id, { tipo: "abaAtiva", ativa: aba.id === tabId }).catch(() => {});
   }
@@ -75,7 +75,7 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
 // Se a aba que estava respondendo fechar, passa para a aba do YouTube usada mais recentemente.
 chrome.tabs.onRemoved.addListener(async (tabId) => {
   if ((await obterAbaAtiva()) !== tabId) return;
-  const abas = await chrome.tabs.query({ url: PADRAO_YOUTUBE });
+  const abas = await chrome.tabs.query({ url: PADROES_YOUTUBE });
   abas.sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0));
   if (abas.length) await definirAbaAtiva(abas[0].id);
   else await chrome.storage.session.remove("abaAtiva");

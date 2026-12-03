@@ -1,0 +1,253 @@
+// Roda dentro do youtube.com: controla o <video> e envia o estado para o celular.
+// CONFIG e urlWebSocket() vêm de config.js (carregado antes, pelo manifest).
+
+// Seletores do YouTube: eles PODEM MUDAR. Se próxima/anterior pararem, atualize aqui.
+const SELETORES = {
+  video: "#movie_player video.html5-main-video, video.html5-main-video, #movie_player video",
+  proxima: ".ytp-next-button",
+  anterior: ".ytp-prev-button",
+};
+
+const BACKOFF_MS = [1000, 2000, 5000, 10000];
+const PING_MS = 20000;
+const ESTADO_PERIODICO_MS = 5000;
+const CODIGO_SUBSTITUIDO = 4000; // o Worker fecha com esse código quando outra aba assume
+
+let ws = null;
+let sala = null;
+let ativa = false;
+let tentativas = 0;
+let timerReconexao = null;
+let timerPing = null;
+let timerEstado = null;
+let timerDebounce = null;
+const videosObservados = new WeakSet();
+
+// ---------- player ----------
+
+function video() {
+  return document.querySelector(SELETORES.video);
+}
+
+function visivel(el) {
+  return !!el && el.offsetParent !== null && getComputedStyle(el).display !== "none";
+}
+
+function idDoVideo() {
+  return new URL(location.href).searchParams.get("v");
+}
+
+function lerEstado() {
+  const v = video();
+  const md = navigator.mediaSession?.metadata;
+  const artes = md?.artwork ? Array.from(md.artwork) : [];
+  const id = idDoVideo();
+  return {
+    tipo: "estado",
+    titulo: md?.title || document.title.replace(/^\(\d+\)\s*/, "").replace(/ - YouTube$/, ""),
+    canal: md?.artist || document.querySelector("#owner #channel-name a")?.textContent?.trim() || "",
+    capa: artes.length ? artes[artes.length - 1].src : id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : "",
+    tocando: v ? !v.paused && !v.ended : false,
+    tempo: v ? Number(v.currentTime.toFixed(1)) : 0,
+    duracao: v && Number.isFinite(v.duration) ? Math.round(v.duration) : 0,
+    volume: v ? (v.muted ? 0 : Number(v.volume.toFixed(2))) : 0,
+  };
+}
+
+function executar(acao, valor) {
+  const v = video();
+  switch (acao) {
+    case "playPause":
+      if (!v) return;
+      if (v.paused) v.play().catch(() => {});
+      else v.pause();
+      break;
+
+    case "proxima": {
+      const botao = document.querySelector(SELETORES.proxima);
+      if (visivel(botao)) botao.click();
+      else apertarAtalho("N", true); // Shift+N = próximo vídeo
+      break;
+    }
+
+    case "anterior": {
+      // Igual a um player de música: se já passou de 3s, volta ao início.
+      const botao = document.querySelector(SELETORES.anterior);
+      if (v && v.currentTime > 3) v.currentTime = 0;
+      else if (visivel(botao)) botao.click();
+      else if (v) v.currentTime = 0;
+      break;
+    }
+
+    case "volume":
+      if (!v || !Number.isFinite(valor)) return;
+      v.volume = Math.min(1, Math.max(0, valor));
+      v.muted = v.volume === 0;
+      break;
+
+    case "seek":
+      if (!v || !Number.isFinite(valor)) return;
+      v.currentTime = Math.min(Math.max(0, valor), Number.isFinite(v.duration) ? v.duration : valor);
+      break;
+  }
+  agendarEstado();
+}
+
+function apertarAtalho(tecla, shift) {
+  const opcoes = { key: tecla, code: `Key${tecla}`, shiftKey: shift, bubbles: true };
+  document.dispatchEvent(new KeyboardEvent("keydown", opcoes));
+  document.dispatchEvent(new KeyboardEvent("keyup", opcoes));
+}
+
+function observarVideo() {
+  const v = video();
+  if (!v || videosObservados.has(v)) return;
+  videosObservados.add(v);
+  for (const ev of ["play", "pause", "ended", "volumechange", "seeked", "loadedmetadata", "durationchange"]) {
+    v.addEventListener(ev, agendarEstado);
+  }
+}
+
+// ---------- estado ----------
+
+function enviar(obj) {
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+}
+
+function enviarEstado() {
+  observarVideo();
+  enviar(lerEstado());
+}
+
+// Junta vários eventos seguidos numa mensagem só.
+function agendarEstado() {
+  clearTimeout(timerDebounce);
+  timerDebounce = setTimeout(enviarEstado, 150);
+}
+
+// ---------- conexão ----------
+
+function conectar() {
+  if (!ativa || !sala) return;
+  if (ws && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)) return;
+  clearTimeout(timerReconexao);
+
+  const socket = new WebSocket(urlWebSocket(sala, "pc"));
+  ws = socket;
+
+  socket.onopen = () => {
+    tentativas = 0;
+    enviarEstado();
+    clearInterval(timerPing);
+    timerPing = setInterval(() => enviar({ tipo: "ping" }), PING_MS);
+    clearInterval(timerEstado);
+    timerEstado = setInterval(() => {
+      const v = video();
+      if (v && !v.paused) enviarEstado(); // corrige a diferença de tempo no celular
+    }, ESTADO_PERIODICO_MS);
+  };
+
+  socket.onmessage = (ev) => {
+    let msg;
+    try {
+      msg = JSON.parse(ev.data);
+    } catch {
+      return;
+    }
+    if (msg.tipo === "cmd") executar(msg.acao, msg.valor);
+    else if (msg.tipo === "pedirEstado") enviarEstado();
+  };
+
+  socket.onclose = (ev) => {
+    if (ws !== socket) return; // conexão antiga, já substituída
+    ws = null;
+    clearInterval(timerPing);
+    clearInterval(timerEstado);
+    if (ev.code === CODIGO_SUBSTITUIDO) return; // outra aba/navegador assumiu
+    if (ativa) agendarReconexao();
+  };
+}
+
+function agendarReconexao() {
+  clearTimeout(timerReconexao);
+  const espera = BACKOFF_MS[Math.min(tentativas, BACKOFF_MS.length - 1)];
+  tentativas++;
+  timerReconexao = setTimeout(conectar, espera);
+}
+
+function desconectar() {
+  clearTimeout(timerReconexao);
+  clearInterval(timerPing);
+  clearInterval(timerEstado);
+  const socket = ws;
+  ws = null;
+  if (socket) socket.close(1000, "Aba deixou de ser a ativa");
+}
+
+function definirAtiva(valor) {
+  if (valor === ativa) return;
+  ativa = valor;
+  if (ativa) {
+    tentativas = 0;
+    conectar();
+  } else {
+    desconectar();
+  }
+}
+
+// ---------- comunicação com a extensão ----------
+
+function mensagemExtensao(msg) {
+  try {
+    return chrome.runtime.sendMessage(msg).catch(() => null);
+  } catch {
+    return Promise.resolve(null); // extensão recarregada: este script ficou órfão
+  }
+}
+
+async function avisarFoco() {
+  const r = await mensagemExtensao({ tipo: "foquei" });
+  if (r?.ativa) definirAtiva(true);
+}
+
+chrome.runtime.onMessage.addListener((msg, _remetente, responder) => {
+  if (msg?.tipo === "ping") {
+    responder({ ok: true });
+  } else if (msg?.tipo === "abaAtiva") {
+    definirAtiva(!!msg.ativa);
+  } else if (msg?.tipo === "status") {
+    responder({ ativa, conectado: ws?.readyState === WebSocket.OPEN, titulo: lerEstado().titulo });
+  }
+});
+
+chrome.storage.onChanged.addListener((mudancas, area) => {
+  if (area === "local" && mudancas.sala?.newValue && mudancas.sala.newValue !== sala) {
+    sala = mudancas.sala.newValue;
+    desconectar();
+    if (ativa) conectar();
+  }
+});
+
+window.addEventListener("focus", avisarFoco);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") avisarFoco();
+});
+
+// YouTube é uma SPA: a troca de vídeo não recarrega a página.
+document.addEventListener("yt-navigate-finish", () => {
+  observarVideo();
+  agendarEstado();
+  setTimeout(enviarEstado, 1500); // o mediaSession às vezes atualiza um pouco depois
+});
+
+// O <video> pode aparecer depois do carregamento.
+setInterval(observarVideo, 2000);
+
+(async function iniciar() {
+  const r = await mensagemExtensao({ tipo: "obterSala" });
+  if (!r?.sala) return;
+  sala = r.sala;
+  const resposta = await mensagemExtensao({ tipo: document.hasFocus() ? "foquei" : "souAtiva" });
+  definirAtiva(!!resposta?.ativa);
+  observarVideo();
+})();

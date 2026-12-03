@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Remote",
+  "version": "1.0.0",
+  "description": "Controle o YouTube do PC pelo celular. Sem conta, sem cadastro: é só ler o QR code.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://www.youtube.com/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "YouTube Remote",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["config.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

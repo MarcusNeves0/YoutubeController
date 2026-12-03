@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta name="referrer" content="no-referrer">
+  <title>YouTube Remote</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topo">
+    <span class="marca">YouTube Remote</span>
+    <span id="conexao" class="conexao" role="status">🔴 Sem conexão</span>
+  </header>
+
+  <main id="sem-sala" class="aviso" hidden>
+    <div class="aviso-icone" aria-hidden="true">📷</div>
+    <h1>Leia o QR code da extensão</h1>
+    <p>No PC, clique no ícone da extensão YouTube Remote e aponte a câmera do celular para o QR code.</p>
+  </main>
+
+  <main id="controle" class="controle" hidden>
+    <div class="capa-moldura">
+      <img id="capa" class="capa" alt="" referrerpolicy="no-referrer" hidden>
+      <div id="capa-vazia" class="capa-vazia" aria-hidden="true">♪</div>
+    </div>
+
+    <div class="info">
+      <h1 id="titulo" class="titulo">Nada tocando</h1>
+      <p id="canal" class="canal">Abra um vídeo no YouTube do PC</p>
+    </div>
+
+    <div class="progresso">
+      <input id="barra" type="range" min="0" max="0" step="0.1" value="0" aria-label="Posição do vídeo">
+      <div class="tempos"><span id="tempo">0:00</span><span id="duracao">0:00</span></div>
+    </div>
+
+    <div class="botoes">
+      <button id="anterior" class="botao" type="button" aria-label="Anterior">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg>
+      </button>
+      <button id="play" class="botao botao-principal" type="button" aria-label="Tocar">
+        <svg id="icone-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        <svg id="icone-pause" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+      </button>
+      <button id="proxima" class="botao" type="button" aria-label="Próxima">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 14.5 12 6 6zM16 6h2v12h-2z"/></svg>
+      </button>
+    </div>
+
+    <div class="volume">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/></svg>
+      <input id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

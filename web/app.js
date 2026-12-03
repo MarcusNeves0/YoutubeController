@@ -3,7 +3,7 @@
 // URL do Worker (troque depois do deploy). Rodando em localhost, usa o `wrangler dev`.
 const WORKER_URL = ["localhost", "127.0.0.1"].includes(location.hostname)
   ? "http://localhost:8787"
-  : "https://youtube-remote.SEU-SUBDOMINIO.workers.dev";
+  : "https://youtube-remote.marcusneves0.workers.dev";
 
 const BACKOFF_MS = [1000, 2000, 5000, 10000];
 const PING_MS = 20000;

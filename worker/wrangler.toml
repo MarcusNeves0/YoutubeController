@@ -1,0 +1,19 @@
+name = "youtube-remote"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Origens que podem abrir o WebSocket. Separe por vírgula.
+# Coloque aqui o domínio do seu Pages depois do primeiro deploy, ex.:
+# ORIGENS_PERMITIDAS = "https://youtube-remote.pages.dev,https://www.youtube.com"
+# Vazio = aceita qualquer origem (o código da sala continua sendo a "senha").
+[vars]
+ORIGENS_PERMITIDAS = ""
+
+[[durable_objects.bindings]]
+name = "SALA"
+class_name = "Sala"
+
+# Plano grátis: SOMENTE new_sqlite_classes (nunca new_classes).
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Sala"]

@@ -3,6 +3,8 @@
 Controle o YouTube e o YouTube Music do PC pelo celular, no estilo Spotify Connect.
 **Sem conta, sem cadastro, sem pedir dados.** Instale a extensão, leia o QR code com o celular e pronto.
 
+👉 **[Como instalar](#instalação-passo-a-passo)** · **[Baixar extension.zip](extension.zip)**
+
 ## O que dá para fazer pelo celular
 
 - Ver o que está tocando: capa, título, canal e o tempo do vídeo
@@ -13,30 +15,78 @@ Controle o YouTube e o YouTube Music do PC pelo celular, no estilo Spotify Conne
 - **Buscar músicas e vídeos** e tocar na hora
 - **Montar uma fila**: quando o vídeo atual acaba (ou você aperta "próxima"), toca o próximo da fila
 
+## Instalação (passo a passo)
+
+Não precisa de conta nem de cadastro. Cada pessoa instala a extensão no próprio PC, e a **sessão** (a "sala" que liga o PC ao celular) é criada sozinha na primeira vez que a extensão roda.
+
+### 1. Baixe a extensão
+
+Baixe o arquivo **[extension.zip](extension.zip)**.
+O link abre a página do arquivo no GitHub: clique no botão de download (⬇) no canto direito.
+
+### 2. Extraia num lugar fixo
+
+Clique com o botão direito no `extension.zip` → **"Extrair tudo…"** e escolha uma pasta que você não vai apagar, por exemplo `Documentos\YouTube Remote`.
+
+> ⚠️ **Não deixe na pasta Downloads nem apague a pasta depois.** O Chrome lê a extensão direto dessa pasta toda vez que abre. Se ela sumir ou mudar de lugar, a extensão para de funcionar.
+
+Depois de extrair, você terá uma pasta chamada **`extension`** com o arquivo `manifest.json` dentro.
+
+### 3. Carregue no Chrome ou no Edge
+
+1. Abra `chrome://extensions` (no Edge: `edge://extensions`).
+2. Ative o **Modo do desenvolvedor** (canto superior direito no Chrome; menu lateral no Edge).
+3. Clique em **"Carregar sem compactação"** e selecione a pasta **`extension`** (a que tem o `manifest.json`).
+4. Clique no ícone de quebra-cabeça 🧩 na barra do navegador e **fixe** o YouTube Remote, para o ícone ficar sempre visível.
+
+### 4. Conecte o celular (gera a sua sessão)
+
+1. Abra um vídeo no [YouTube](https://www.youtube.com) ou uma música no [YouTube Music](https://music.youtube.com).
+2. Clique no ícone do YouTube Remote. Aparecem um **QR code** e um **código curto** (ex.: `K7M-4QXA`).
+3. No celular, faça **uma** das duas coisas:
+   - leia o **QR code** com a câmera; **ou**
+   - abra **[youtubecontroller.pages.dev](https://youtubecontroller.pages.dev)** e digite o **código curto**. Ele vale por 10 minutos e funciona uma vez só.
+4. Pronto. O topo da tela do celular mostra:
+   - 🟢 **Conectado**: tudo certo.
+   - 🟡 **PC offline**: nenhuma aba do YouTube ou do YouTube Music aberta no PC.
+   - 🔴 **Sem conexão**: o celular está sem internet.
+
+O celular **lembra o seu PC**: nas próximas vezes é só abrir o site (ou o app). Para conectar em outro PC, toque em **"Trocar PC"**.
+
+### 5. (Opcional) Instale como app no celular
+
+- **Android (Chrome):** abra o site e toque em ⋮ → **"Instalar app"**.
+- **iPhone (Safari):** Compartilhar → **"Adicionar à Tela de Início"**. Depois abra o app e **digite o código curto lá dentro** uma vez, porque o app do iPhone não enxerga o que foi feito no Safari.
+
+O app abre em tela cheia, com ícone próprio, já conectado ao seu PC.
+
+### Atualizar para uma versão nova
+
+1. Baixe o `extension.zip` de novo.
+2. Extraia **por cima da mesma pasta** (substituindo os arquivos).
+3. Em `chrome://extensions`, clique em **↻** no card do YouTube Remote.
+
+As abas do YouTube abertas recebem a versão nova sozinhas, e a sua sessão continua a mesma (o celular não precisa conectar de novo).
+
+### Tirar o acesso de alguém
+
+Passou o QR ou o link para alguém e quer cortar o acesso? No popup da extensão, clique em **"Gerar novo código"** (duas vezes, para confirmar). Todos os celulares conectados são desconectados na hora, e você conecta o seu de novo com o QR ou o código novo.
+
+### Problemas comuns
+
+| Problema | Solução |
+|----------|---------|
+| "Arquivo de manifesto ausente ou ilegível" ao carregar | Você selecionou a pasta errada. Selecione a pasta **`extension`**, a que tem o `manifest.json` dentro (não a pasta de fora). |
+| A extensão sumiu ou mostra erro | A pasta foi apagada ou movida. Extraia o zip de novo no mesmo lugar e clique em ↻, ou carregue de novo. |
+| Celular fica em 🟡 PC offline | Abra (ou clique em) uma aba do YouTube no PC. Se não resolver, aperte F5 nessa aba. |
+| "Código inválido ou expirado" | O código curto vale 10 minutos e uma vez só. Abra o popup de novo e use o código que estiver aparecendo. |
+| A busca diz que a extensão está desatualizada | Aperte F5 na aba do YouTube no PC. |
+
 ## Fila pelo PC
 
 No PC também dá para colocar na fila: clique com o **botão direito** numa miniatura de vídeo (ou na página de um vídeo) e escolha **"Adicionar à fila do YouTube Remote"**. O item aparece na hora na aba **Fila** do celular, e o ícone da extensão mostra quantos itens tem na fila.
 
-## Como usar
-
-1. Instale a extensão YouTube Remote no Chrome ou no Edge.
-2. Abra um vídeo no YouTube ou uma música no YouTube Music.
-3. Clique no ícone da extensão. Vai aparecer um QR code.
-4. Leia o QR com a câmera do celular **ou** abra `youtubecontroller.pages.dev` no celular e digite o código curto que aparece embaixo do QR (ex.: `K7M-4QXA`).
-
-O celular lembra o PC: nas próximas vezes é só abrir o site. Para conectar em outro PC, toque em **"Trocar PC"**.
-
-O indicador no topo da tela do celular mostra:
-- 🟢 **Conectado**: tudo certo.
-- 🟡 **PC offline**: nenhuma aba do YouTube ou do YouTube Music aberta.
-- 🔴 **Sem conexão**: o celular está sem internet.
-
-### Instalar como app no celular
-
-- **Android (Chrome):** abra o site e toque em ⋮ → **"Instalar app"** (ou no aviso "Instalar" que aparece embaixo).
-- **iPhone (Safari):** toque em Compartilhar → **"Adicionar à Tela de Início"**. No iPhone, o app instalado não vê o que foi feito no Safari, então conecte **dentro do app** digitando o código curto uma vez.
-
-Depois disso o app abre em tela cheia, já conectado ao seu PC.
+> O **"Adicionar à fila" do próprio YouTube** (menu ⋮ dos vídeos) é uma fila separada, do site, e **não** aparece no celular. Use a opção do YouTube Remote.
 
 ## Como funciona
 

@@ -24,10 +24,92 @@ const ACOES = {
   filaLimpar: () => true,
 };
 
+// ---------- código curto de pareamento ----------
+// Sem 0/O, 1/I/L e 5/S para ninguém confundir ao digitar no celular.
+const ALFABETO_CODIGO = "ABCDEFGHJKMNPQRTUVWXYZ2346789";
+const TAMANHO_CODIGO = 7;
+const VALIDADE_CODIGO_MS = 10 * 60 * 1000; // 10 minutos
+const LIMITE_RESGATE = { tentativas: 10, janelaMs: 60 * 1000 }; // por IP, por minuto
+const LIMITE_CRIACAO = { tentativas: 20, janelaMs: 60 * 1000 };
+const FORMATO_CODIGO = new RegExp(`^[${ALFABETO_CODIGO}]{${TAMANHO_CODIGO}}$`);
+
+function gerarCodigoCurto() {
+  // Amostragem por rejeição: todos os caracteres com a mesma chance.
+  const limite = 256 - (256 % ALFABETO_CODIGO.length);
+  let codigo = "";
+  while (codigo.length < TAMANHO_CODIGO) {
+    for (const b of crypto.getRandomValues(new Uint8Array(16))) {
+      if (b < limite && codigo.length < TAMANHO_CODIGO) codigo += ALFABETO_CODIGO[b % ALFABETO_CODIGO.length];
+    }
+  }
+  return codigo;
+}
+
+function normalizarCodigo(texto) {
+  return String(texto || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+function json(dados, status, origem) {
+  return new Response(JSON.stringify(dados), {
+    status,
+    headers: { "Content-Type": "application/json", ...cabecalhosCors(origem) },
+  });
+}
+
+async function dentroDoLimite(env, chave, limite) {
+  const stub = env.PAREAMENTO.get(env.PAREAMENTO.idFromName(chave));
+  return stub.contar(limite.tentativas, limite.janelaMs);
+}
+
+async function lerJson(request) {
+  if (Number(request.headers.get("Content-Length") || 0) > 1024) return null;
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+
+// POST /parear/criar  { sala }   -> { codigo, expiraEm }   (chamado pela extensão)
+// POST /parear/usar   { codigo } -> { sala }               (chamado pelo celular; vale uma vez)
+async function rotaPareamento(acao, request, env, origem) {
+  const ip = request.headers.get("CF-Connecting-IP") || "sem-ip";
+  const corpo = await lerJson(request);
+  if (!corpo) return json({ erro: "Pedido inválido" }, 400, origem);
+
+  if (acao === "criar") {
+    if (!FORMATO_SALA.test(corpo.sala || "")) return json({ erro: "Sala inválida" }, 400, origem);
+    if (!(await dentroDoLimite(env, "criar:" + ip, LIMITE_CRIACAO))) {
+      return json({ erro: "Muitos pedidos. Espere um minuto." }, 429, origem);
+    }
+    for (let tentativa = 0; tentativa < 5; tentativa++) {
+      const codigo = gerarCodigoCurto();
+      const stub = env.PAREAMENTO.get(env.PAREAMENTO.idFromName("codigo:" + codigo));
+      const expiraEm = await stub.guardar(corpo.sala, VALIDADE_CODIGO_MS);
+      if (expiraEm) return json({ codigo, expiraEm }, 200, origem);
+    }
+    return json({ erro: "Tente de novo" }, 503, origem);
+  }
+
+  if (acao === "usar") {
+    if (!(await dentroDoLimite(env, "usar:" + ip, LIMITE_RESGATE))) {
+      return json({ erro: "Muitas tentativas. Espere um minuto e tente de novo." }, 429, origem);
+    }
+    const codigo = normalizarCodigo(corpo.codigo);
+    if (!FORMATO_CODIGO.test(codigo)) return json({ erro: "Código inválido ou expirado" }, 404, origem);
+    const stub = env.PAREAMENTO.get(env.PAREAMENTO.idFromName("codigo:" + codigo));
+    const sala = await stub.resgatar();
+    if (!sala) return json({ erro: "Código inválido ou expirado" }, 404, origem);
+    return json({ sala }, 200, origem);
+  }
+
+  return json({ erro: "Não encontrado" }, 404, origem);
+}
+
 function cabecalhosCors(origem) {
   return {
     "Access-Control-Allow-Origin": origem || "*",
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     Vary: "Origin",
   };
@@ -59,6 +141,13 @@ export default {
     }
 
     const partes = url.pathname.split("/").filter(Boolean);
+
+    if (partes.length === 2 && partes[0] === "parear") {
+      if (request.method !== "POST") return json({ erro: "Use POST" }, 405, origem);
+      if (!origemPermitida(origem, env)) return json({ erro: "Origem não permitida" }, 403, origem);
+      return rotaPareamento(partes[1], request, env, origem);
+    }
+
     if (partes.length !== 2 || partes[0] !== "sala") {
       return new Response("Não encontrado", { status: 404, headers: cabecalhosCors(origem) });
     }
@@ -178,5 +267,45 @@ export class Sala extends DurableObject {
 
   enviarPara(ws, dados) {
     try { ws.send(JSON.stringify(dados)); } catch {}
+  }
+}
+
+// Um objeto por código curto ("codigo:K7M4QXA") e um por IP no limitador ("usar:1.2.3.4").
+// Tudo apaga sozinho com um alarme quando vence.
+export class Pareamento extends DurableObject {
+  // Guarda a sala deste código. Retorna a data de validade, ou null se o código já está em uso.
+  async guardar(sala, validadeMs) {
+    const atual = await this.ctx.storage.get("expira");
+    if (atual && atual > Date.now()) return null;
+    const expira = Date.now() + validadeMs;
+    await this.ctx.storage.put({ sala, expira });
+    await this.ctx.storage.setAlarm(expira);
+    return expira;
+  }
+
+  // Devolve a sala uma única vez (o código morre ao ser usado).
+  async resgatar() {
+    const dados = await this.ctx.storage.get(["sala", "expira"]);
+    const sala = dados.get("sala");
+    const expira = dados.get("expira");
+    if (!sala) return null;
+    await this.ctx.storage.deleteAll();
+    await this.ctx.storage.deleteAlarm();
+    return expira > Date.now() ? sala : null;
+  }
+
+  // Limitador: conta pedidos numa janela de tempo. Retorna false se passou do limite.
+  async contar(limite, janelaMs) {
+    const agora = Date.now();
+    let janela = await this.ctx.storage.get("janela");
+    if (!janela || agora - janela.inicio >= janelaMs) janela = { inicio: agora, n: 0 };
+    janela.n++;
+    await this.ctx.storage.put("janela", janela);
+    if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(janela.inicio + janelaMs);
+    return janela.n <= limite;
+  }
+
+  async alarm() {
+    await this.ctx.storage.deleteAll();
   }
 }

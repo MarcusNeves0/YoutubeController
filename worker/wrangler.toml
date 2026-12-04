@@ -17,3 +17,12 @@ class_name = "Sala"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Sala"]
+
+# Códigos curtos de pareamento (ex.: K7M-4QX) e o limite de tentativas por IP.
+[[durable_objects.bindings]]
+name = "PAREAMENTO"
+class_name = "Pareamento"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Pareamento"]

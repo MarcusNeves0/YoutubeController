@@ -15,6 +15,39 @@
   const { sala } = await chrome.runtime.sendMessage({ tipo: "obterSala" });
   mostrarSala(sala);
 
+  // ---------- código curto ----------
+  const elCodigo = document.getElementById("codigo-curto");
+  const elValidade = document.getElementById("validade");
+  document.getElementById("site").textContent = CONFIG.PAGES_URL.replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  let expiraEm = 0;
+  let timerValidade = null;
+
+  async function carregarCodigoCurto() {
+    elCodigo.textContent = "···-····";
+    elValidade.textContent = "";
+    const r = await chrome.runtime.sendMessage({ tipo: "codigoCurto" });
+    if (!r?.codigo) {
+      elCodigo.textContent = "—";
+      elValidade.textContent = r?.erro || "Não foi possível gerar o código";
+      return;
+    }
+    elCodigo.textContent = `${r.codigo.slice(0, 3)}-${r.codigo.slice(3)}`;
+    expiraEm = r.expiraEm;
+    atualizarValidade();
+  }
+
+  function atualizarValidade() {
+    clearTimeout(timerValidade);
+    const resta = Math.max(0, Math.round((expiraEm - Date.now()) / 1000));
+    if (resta <= 60) return carregarCodigoCurto(); // quase vencendo: pega outro
+    const m = Math.floor(resta / 60);
+    const s = String(resta % 60).padStart(2, "0");
+    elValidade.textContent = `Vale por ${m}:${s} · funciona uma vez`;
+    timerValidade = setTimeout(atualizarValidade, 1000);
+  }
+
+  carregarCodigoCurto();
+
   // Dois cliques para confirmar (evita trocar o código sem querer).
   const elNovo = document.getElementById("novo-codigo");
   let timerConfirmar = null;
@@ -31,6 +64,7 @@
     clearTimeout(timerConfirmar);
     const r = await chrome.runtime.sendMessage({ tipo: "novoCodigo" });
     mostrarSala(r.sala);
+    carregarCodigoCurto();
     elNovo.classList.remove("confirmar");
     elNovo.textContent = "Novo código gerado ✓";
     setTimeout(() => (elNovo.textContent = "Gerar novo código"), 2500);

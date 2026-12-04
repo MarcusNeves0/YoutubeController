@@ -22,7 +22,9 @@ No PC também dá para colocar na fila: clique com o **botão direito** numa min
 1. Instale a extensão YouTube Remote no Chrome ou no Edge.
 2. Abra um vídeo no YouTube ou uma música no YouTube Music.
 3. Clique no ícone da extensão. Vai aparecer um QR code.
-4. Leia o QR com a câmera do celular e abra o link.
+4. Leia o QR com a câmera do celular **ou** abra `youtubecontroller.pages.dev` no celular e digite o código curto que aparece embaixo do QR (ex.: `K7M-4QXA`).
+
+O celular lembra o PC: nas próximas vezes é só abrir o site. Para conectar em outro PC, toque em **"Trocar PC"**.
 
 O indicador no topo da tela do celular mostra:
 - 🟢 **Conectado**: tudo certo.
@@ -41,6 +43,7 @@ Dica: adicione a página à tela inicial do celular para abrir como um app.
 - O QR code leva esse código para o celular, e os dois entram na mesma "sala".
 - O servidor só repassa os comandos e o que está tocando. Ele não guarda nada.
 - O código funciona como senha: só quem leu o QR consegue controlar o player.
+- O código curto vale **10 minutos e uma vez só**, e o servidor limita as tentativas por IP. Mesmo tentando adivinhar, a chance de acertar é praticamente nula.
 - Passou o QR para alguém e quer tirar o acesso? No popup da extensão, clique em **"Gerar novo código"**. Os celulares com o link antigo são desconectados na hora.
 - Com várias abas abertas (YouTube e YouTube Music), só a última que você usou responde.
 - Se a conexão cair, PC e celular reconectam sozinhos.

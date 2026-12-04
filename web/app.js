@@ -43,10 +43,25 @@ let recebidoEm = 0; // performance.now() de quando chegou
 
 // ---------- sala ----------
 
+// A sala vem do link do QR (#sala=...) ou fica guardada no celular depois de conectar
+// uma vez (pelo QR ou pelo código curto), para não precisar repetir.
+const CHAVE_SALA = "youtube-remote:sala";
+const salaValida = (s) => !!s && /^[A-Za-z0-9-]{16,64}$/.test(s);
+
 function lerSala() {
-  const params = new URLSearchParams(location.hash.slice(1));
-  const sala = params.get("sala");
-  return sala && /^[A-Za-z0-9-]{16,64}$/.test(sala) ? sala : null;
+  const doLink = new URLSearchParams(location.hash.slice(1)).get("sala");
+  if (salaValida(doLink)) {
+    localStorage.setItem(CHAVE_SALA, doLink);
+    return doLink;
+  }
+  const guardada = localStorage.getItem(CHAVE_SALA);
+  return salaValida(guardada) ? guardada : null;
+}
+
+// Esquece a sala e volta para a tela de conectar.
+function esquecerSala() {
+  localStorage.removeItem(CHAVE_SALA);
+  history.replaceState(null, "", location.pathname);
 }
 
 const sala = lerSala();
@@ -268,10 +283,12 @@ function linkDesativado() {
   el.app.hidden = true;
   el.conexao.hidden = true;
   document.title = "YouTube Remote";
+  esquecerSala();
+  $("trocar").hidden = true;
   $("aviso-icone").textContent = "🔒";
   $("aviso-titulo").textContent = "Este link foi desativado";
   $("aviso-texto").textContent =
-    "Um novo código foi gerado no PC. Leia o QR code atual da extensão para conectar de novo.";
+    "Um novo código foi gerado no PC. Leia o QR code atual da extensão ou digite o código que aparece lá.";
   el.semSala.hidden = false;
 }
 
@@ -464,8 +481,55 @@ $("limpar-fila").addEventListener("click", () => comando("filaLimpar"));
 
 // ---------- início ----------
 
+// ---------- conectar pelo código curto ----------
+
+const campoCodigo = $("campo-codigo");
+
+// Deixa em maiúsculas e põe o tracinho: "k7m4qxa" -> "K7M-4QXA".
+campoCodigo.addEventListener("input", () => {
+  const limpo = campoCodigo.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 7);
+  campoCodigo.value = limpo.length > 3 ? `${limpo.slice(0, 3)}-${limpo.slice(3)}` : limpo;
+  $("codigo-erro").textContent = "";
+});
+
+$("form-codigo").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const codigo = campoCodigo.value.replace(/[^A-Z0-9]/gi, "").toUpperCase();
+  const erro = $("codigo-erro");
+  if (codigo.length !== 7) {
+    erro.textContent = "O código tem 7 letras e números.";
+    return;
+  }
+  $("botao-codigo").disabled = true;
+  erro.textContent = "";
+  try {
+    const r = await fetch(`${WORKER_URL.replace(/\/+$/, "")}/parear/usar`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ codigo }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && salaValida(d.sala)) {
+      localStorage.setItem(CHAVE_SALA, d.sala);
+      history.replaceState(null, "", location.pathname);
+      location.reload();
+      return;
+    }
+    erro.textContent = d.erro || "Código inválido ou expirado.";
+  } catch {
+    erro.textContent = "Sem conexão. Verifique a internet do celular.";
+  }
+  $("botao-codigo").disabled = false;
+});
+
+$("trocar").addEventListener("click", () => {
+  esquecerSala();
+  location.reload();
+});
+
 if (sala) {
   el.app.hidden = false;
+  $("trocar").hidden = false;
   preencher(el.volume);
   conectar();
 } else {

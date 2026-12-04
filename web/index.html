@@ -11,13 +11,21 @@
 <body>
   <header class="topo">
     <span class="marca">YouTube Remote</span>
-    <span id="conexao" class="conexao" role="status">🔴 Sem conexão</span>
+    <span class="topo-direita">
+      <span id="conexao" class="conexao" role="status">🔴 Sem conexão</span>
+      <button id="trocar" class="botao-texto" type="button" hidden>Trocar PC</button>
+    </span>
   </header>
 
   <main id="sem-sala" class="aviso" hidden>
     <div id="aviso-icone" class="aviso-icone" aria-hidden="true">📷</div>
-    <h1 id="aviso-titulo">Leia o QR code da extensão</h1>
-    <p id="aviso-texto">No PC, clique no ícone da extensão YouTube Remote e aponte a câmera do celular para o QR code.</p>
+    <h1 id="aviso-titulo">Conectar ao PC</h1>
+    <p id="aviso-texto">No PC, clique no ícone da extensão YouTube Remote. Leia o QR code com a câmera ou digite o código que aparece lá.</p>
+    <form id="form-codigo" class="form-codigo" autocomplete="off">
+      <input id="campo-codigo" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="9" placeholder="ABC-DEFG" aria-label="Código da extensão" enterkeyhint="go">
+      <button id="botao-codigo" type="submit">Conectar</button>
+      <p id="codigo-erro" class="codigo-erro" role="alert"></p>
+    </form>
   </main>
 
   <div id="app" class="app" hidden>

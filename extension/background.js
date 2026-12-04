@@ -1,7 +1,7 @@
 // Service worker: guarda o código da sala e decide qual aba do YouTube responde
 // (só a última focada mantém a conexão aberta).
 
-importScripts("lib/busca.js");
+importScripts("config.js", "lib/busca.js");
 
 const PADROES_YOUTUBE = ["https://www.youtube.com/*", "https://music.youtube.com/*"];
 
@@ -60,6 +60,29 @@ chrome.runtime.onInstalled.addListener(async () => {
 });
 
 chrome.runtime.onStartup.addListener(atualizarSelo);
+
+// ---------- código curto (ex.: K7M-4QXA) para digitar no celular ----------
+// Vale 10 minutos e uma vez só. Enquanto ainda vale, o popup mostra o mesmo código.
+
+async function obterCodigoCurto() {
+  const sala = await obterSala();
+  const { codigoCurto } = await chrome.storage.session.get("codigoCurto");
+  if (codigoCurto?.sala === sala && codigoCurto.expiraEm - Date.now() > 60 * 1000) return codigoCurto;
+  try {
+    const r = await fetch(`${CONFIG.WORKER_URL.replace(/\/+$/, "")}/parear/criar`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sala }),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.codigo) return { erro: d.erro || "Não foi possível gerar o código" };
+    const novo = { sala, codigo: d.codigo, expiraEm: d.expiraEm };
+    await chrome.storage.session.set({ codigoCurto: novo });
+    return novo;
+  } catch {
+    return { erro: "Sem conexão com o servidor" };
+  }
+}
 
 // ---------- fila pelo PC: botão direito -> "Adicionar à fila do YouTube Remote" ----------
 
@@ -164,8 +187,12 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
       case "novoCodigo": {
         const sala = crypto.randomUUID();
         await chrome.storage.local.set({ sala });
+        await chrome.storage.session.remove("codigoCurto");
         return { sala };
       }
+
+      case "codigoCurto":
+        return obterCodigoCurto();
 
       case "obterAbaAtiva":
         return { abaAtiva: await obterAbaAtiva() };

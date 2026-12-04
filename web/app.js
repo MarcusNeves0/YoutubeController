@@ -523,6 +523,8 @@ $("form-codigo").addEventListener("submit", async (e) => {
     if (r.ok && salaValida(d.sala)) {
       localStorage.setItem(CHAVE_SALA, d.sala);
       history.replaceState(null, "", location.pathname);
+      campoCodigo.blur(); // fecha o teclado antes de recarregar
+      window.scrollTo(0, 0);
       location.reload();
       return;
     }
@@ -549,3 +551,26 @@ if (sala) {
 }
 
 window.addEventListener("hashchange", () => location.reload());
+
+// ---------- página sempre no topo ----------
+// O app ocupa a tela inteira e não rola (as abas ficam presas embaixo). Mas o teclado
+// empurra a página para cima e, ao recarregar, o navegador restaura essa posição:
+// as abas ficavam fora da tela, sem como rolar de volta. Aqui ela volta sempre para o topo.
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+
+function voltarAoTopo() {
+  if (document.activeElement?.tagName === "INPUT") return; // teclado aberto: deixa como está
+  if (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop) {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }
+}
+voltarAoTopo();
+window.addEventListener("load", voltarAoTopo);
+window.addEventListener("pageshow", voltarAoTopo);
+document.addEventListener("focusout", () => setTimeout(voltarAoTopo, 150));
+window.visualViewport?.addEventListener("resize", () => setTimeout(voltarAoTopo, 150));
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") voltarAoTopo();
+});

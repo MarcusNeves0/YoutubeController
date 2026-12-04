@@ -20,7 +20,8 @@
     <p>No PC, clique no ícone da extensão YouTube Remote e aponte a câmera do celular para o QR code.</p>
   </main>
 
-  <main id="controle" class="controle" hidden>
+  <div id="app" class="app" hidden>
+  <main id="controle" class="painel controle">
     <div class="capa-moldura">
       <img id="capa" class="capa" alt="" referrerpolicy="no-referrer" hidden>
       <div id="capa-vazia" class="capa-vazia" aria-hidden="true">♪</div>
@@ -55,6 +56,44 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
     </div>
   </main>
+
+  <main id="painel-buscar" class="painel lista-painel" hidden>
+    <form id="form-busca" class="busca" role="search">
+      <input id="campo-busca" type="search" placeholder="Buscar músicas ou vídeos" maxlength="100" autocomplete="off" enterkeyhint="search" aria-label="Buscar">
+      <button type="submit" aria-label="Buscar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg>
+      </button>
+    </form>
+    <p id="busca-status" class="lista-status">Digite o nome de uma música, artista ou vídeo.</p>
+    <ul id="resultados" class="lista"></ul>
+  </main>
+
+  <main id="painel-fila" class="painel lista-painel" hidden>
+    <div class="fila-topo">
+      <h2>Fila <span id="fila-contagem" class="contagem"></span></h2>
+      <button id="limpar-fila" class="botao-texto" type="button" hidden>Limpar</button>
+    </div>
+    <p id="fila-status" class="lista-status">A fila está vazia. Adicione músicas pela busca.</p>
+    <ul id="lista-fila" class="lista"></ul>
+  </main>
+
+  <nav class="abas" aria-label="Seções">
+    <button class="aba ativa" type="button" data-painel="controle" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+      Tocando
+    </button>
+    <button class="aba" type="button" data-painel="painel-buscar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg>
+      Buscar
+    </button>
+    <button class="aba" type="button" data-painel="painel-fila">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v2H3zm0 4h12v2H3zm0 4h8v2H3zm14-4v8.2A3 3 0 1 0 19 21v-9h3v-2h-5z"/></svg>
+      Fila <span id="aba-fila-contagem" class="selo" hidden></span>
+    </button>
+  </nav>
+  </div>
+
+  <div id="toast" class="aviso-toast" role="status" hidden></div>
 
   <script src="app.js"></script>
 </body>

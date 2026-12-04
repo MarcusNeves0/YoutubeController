@@ -10,6 +10,8 @@ Controle o YouTube e o YouTube Music do PC pelo celular, no estilo Spotify Conne
 - Pular para a próxima ou voltar para a anterior
 - Avançar ou voltar no vídeo pela barra de progresso
 - Ajustar o volume
+- **Buscar músicas e vídeos** e tocar na hora
+- **Montar uma fila**: quando o vídeo atual acaba (ou você aperta "próxima"), toca o próximo da fila
 
 ## Como usar
 
@@ -37,6 +39,8 @@ Dica: adicione a página à tela inicial do celular para abrir como um app.
 - O código funciona como senha: só quem leu o QR consegue controlar o player.
 - Com várias abas abertas (YouTube e YouTube Music), só a última que você usou responde.
 - Se a conexão cair, PC e celular reconectam sozinhos.
+- A busca é feita pela própria extensão no YouTube, sem API key e sem conta.
+- A fila fica salva no navegador do PC, então não se perde se a página recarregar.
 
 ## Estrutura
 
@@ -48,7 +52,5 @@ Dica: adicione a página à tela inicial do celular para abrir como um app.
 
 ## Próximos passos
 
-- [ ] Buscar músicas pelo celular
-- [ ] Fila de reprodução
 - [ ] Botão para gerar um novo código e desconectar celulares antigos
 - [ ] Publicar na Chrome Web Store

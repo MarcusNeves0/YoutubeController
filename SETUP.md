@@ -54,6 +54,7 @@ npx wrangler deploy    # sobe para a Cloudflare
 |---------|---------|
 | Erro de plano grátis no deploy | Confira se o `wrangler.toml` tem `new_sqlite_classes` (e não `new_classes`). |
 | Próxima ou anterior pararam de funcionar | O YouTube (ou o Music) mudou os seletores. Atualize `SELETORES` em [extension/content.js](extension/content.js). |
+| A busca pelo celular parou de funcionar | O YouTube mudou o formato da página de resultados. Tudo o que depende dele está em [extension/lib/busca.js](extension/lib/busca.js). |
 | Popup avisa "Configure WORKER_URL…" | Preencha [extension/config.js](extension/config.js) e recarregue a extensão. |
 
 **Limite do plano grátis:** 100 mil requisições por dia (as mensagens de WebSocket contam na proporção de 20:1). Para uso pessoal, sobra.

@@ -3,10 +3,26 @@ import { DurableObject } from "cloudflare:workers";
 // Código da sala: UUID gerado por crypto.randomUUID() (ou algo parecido, 16–64 caracteres seguros).
 const FORMATO_SALA = /^[A-Za-z0-9-]{16,64}$/;
 const PAPEIS = new Set(["pc", "celular"]);
-const TAMANHO_MAXIMO = 4096; // bytes por mensagem
+// Tamanho máximo por mensagem: o PC manda listas (resultados da busca, fila), então tem mais espaço.
+const TAMANHO_MAXIMO = { celular: 4096, pc: 32768 };
 const TIPOS_DO_CELULAR = new Set(["cmd"]);
-const TIPOS_DO_PC = new Set(["estado"]);
-const ACOES = new Set(["playPause", "proxima", "anterior", "volume", "seek"]);
+const TIPOS_DO_PC = new Set(["estado", "resultados", "fila"]);
+const ID_VIDEO = /^[A-Za-z0-9_-]{11}$/;
+
+// Validação de cada ação que o celular pode mandar.
+const ACOES = {
+  playPause: () => true,
+  proxima: () => true,
+  anterior: () => true,
+  volume: (d) => Number.isFinite(d.valor),
+  seek: (d) => Number.isFinite(d.valor),
+  buscar: (d) => typeof d.texto === "string" && d.texto.trim().length > 0 && d.texto.length <= 100,
+  tocar: (d) => ID_VIDEO.test(d.id),
+  filaAdicionar: (d) => ID_VIDEO.test(d.id),
+  filaRemover: (d) => Number.isInteger(d.indice) && d.indice >= 0 && d.indice < 100,
+  filaTocar: (d) => Number.isInteger(d.indice) && d.indice >= 0 && d.indice < 100,
+  filaLimpar: () => true,
+};
 
 function cabecalhosCors(origem) {
   return {
@@ -105,8 +121,9 @@ export class Sala extends DurableObject {
   }
 
   async webSocketMessage(ws, mensagem) {
+    const papel = this.ctx.getTags(ws)[0];
     const tamanho = typeof mensagem === "string" ? new TextEncoder().encode(mensagem).length : mensagem.byteLength;
-    if (typeof mensagem !== "string" || tamanho > TAMANHO_MAXIMO) {
+    if (typeof mensagem !== "string" || tamanho > (TAMANHO_MAXIMO[papel] ?? 0)) {
       return this.enviarPara(ws, { tipo: "erro", motivo: "mensagem inválida ou grande demais" });
     }
 
@@ -119,11 +136,10 @@ export class Sala extends DurableObject {
     if (!dados || typeof dados !== "object") return;
     if (dados.tipo === "ping") return this.enviarPara(ws, { tipo: "pong" });
 
-    const papel = this.ctx.getTags(ws)[0];
-
     if (papel === "celular") {
-      if (!TIPOS_DO_CELULAR.has(dados.tipo) || !ACOES.has(dados.acao)) return;
-      if ((dados.acao === "volume" || dados.acao === "seek") && !Number.isFinite(dados.valor)) return;
+      if (!TIPOS_DO_CELULAR.has(dados.tipo)) return;
+      const valida = Object.hasOwn(ACOES, dados.acao) ? ACOES[dados.acao] : null;
+      if (!valida || !valida(dados)) return;
       this.enviar("pc", dados);
     } else if (papel === "pc") {
       if (!TIPOS_DO_PC.has(dados.tipo)) return;

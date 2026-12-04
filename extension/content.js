@@ -83,8 +83,106 @@ function lerEstado() {
   };
 }
 
-function executar(acao, valor) {
+// ---------- fila ----------
+// Fica no chrome.storage.local porque tocar um vídeo novo recarrega a página.
+
+const FILA_MAX = 50;
+
+async function lerFila() {
+  const { fila } = await chrome.storage.local.get("fila");
+  return Array.isArray(fila) ? fila : [];
+}
+
+async function salvarFila(fila) {
+  await chrome.storage.local.set({ fila: fila.slice(0, FILA_MAX) });
+  // O envio para o celular acontece no chrome.storage.onChanged.
+}
+
+function limparTexto(t, max) {
+  return String(t ?? "").slice(0, max);
+}
+
+function itemDaFila(msg) {
+  return {
+    id: msg.id,
+    titulo: limparTexto(msg.titulo, 120) || "Vídeo",
+    canal: limparTexto(msg.canal, 60),
+    duracao: limparTexto(msg.duracao, 10),
+  };
+}
+
+async function enviarFila() {
+  enviar({ tipo: "fila", itens: await lerFila() });
+}
+
+// Tira o primeiro da fila e toca. Retorna false se a fila estava vazia.
+async function tocarProximoDaFila() {
+  const fila = await lerFila();
+  if (!fila.length) return false;
+  const [proximo, ...resto] = fila;
+  await salvarFila(resto);
+  tocarVideo(proximo.id);
+  return true;
+}
+
+function tocarVideo(id) {
+  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return;
+  if (idDoVideo() === id) {
+    video()?.play().catch(() => {});
+    return;
+  }
+  const site = EH_MUSIC ? "https://music.youtube.com" : "https://www.youtube.com";
+  location.assign(`${site}/watch?v=${id}`);
+}
+
+// ---------- busca ----------
+
+async function buscar(texto) {
+  const r = await mensagemExtensao({ tipo: "buscar", texto });
+  enviar({ tipo: "resultados", texto, itens: r?.itens || [], erro: r ? r.erro || null : "Extensão indisponível" });
+}
+
+// ---------- comandos ----------
+
+async function executar(msg) {
+  const { acao, valor } = msg;
   const v = video();
+  switch (acao) {
+    case "buscar":
+      buscar(String(msg.texto || "").slice(0, 100));
+      return;
+
+    case "tocar":
+      tocarVideo(msg.id);
+      return;
+
+    case "filaAdicionar": {
+      const fila = await lerFila();
+      if (fila.length < FILA_MAX) await salvarFila([...fila, itemDaFila(msg)]);
+      return;
+    }
+
+    case "filaRemover": {
+      const fila = await lerFila();
+      fila.splice(msg.indice, 1);
+      await salvarFila(fila);
+      return;
+    }
+
+    case "filaTocar": {
+      const fila = await lerFila();
+      const [item] = fila.splice(msg.indice, 1);
+      if (!item) return;
+      await salvarFila(fila);
+      tocarVideo(item.id);
+      return;
+    }
+
+    case "filaLimpar":
+      await salvarFila([]);
+      return;
+  }
+
   switch (acao) {
     case "playPause":
       if (!v) return;
@@ -93,6 +191,7 @@ function executar(acao, valor) {
       break;
 
     case "proxima": {
+      if (await tocarProximoDaFila()) return; // a fila tem prioridade sobre o "próximo" do YouTube
       const botao = document.querySelector(SELETORES.proxima);
       if (visivel(botao)) botao.click();
       else if (!EH_MUSIC) apertarAtalho("N", true); // Shift+N = próximo vídeo (só no YouTube normal)
@@ -137,6 +236,10 @@ function observarVideo() {
   }
   // Música nova carregada: o título/capa do mediaSession às vezes chega um pouco depois.
   v.addEventListener("loadedmetadata", () => setTimeout(enviarEstado, 1500));
+  // Acabou o vídeo: se tem algo na fila, toca (antes do autoplay do YouTube).
+  v.addEventListener("ended", () => {
+    if (ativa) tocarProximoDaFila();
+  });
 }
 
 // Detecta troca de música/vídeo nos dois sites (o YouTube Music não usa yt-navigate-finish).
@@ -180,6 +283,7 @@ function conectar() {
   socket.onopen = () => {
     tentativas = 0;
     enviarEstado();
+    enviarFila();
     clearInterval(timerPing);
     timerPing = setInterval(() => enviar({ tipo: "ping" }), PING_MS);
     clearInterval(timerEstado);
@@ -196,8 +300,11 @@ function conectar() {
     } catch {
       return;
     }
-    if (msg.tipo === "cmd") executar(msg.acao, msg.valor);
-    else if (msg.tipo === "pedirEstado") enviarEstado();
+    if (msg.tipo === "cmd") executar(msg);
+    else if (msg.tipo === "pedirEstado") {
+      enviarEstado();
+      enviarFila();
+    }
   };
 
   socket.onclose = (ev) => {
@@ -263,6 +370,9 @@ chrome.runtime.onMessage.addListener((msg, _remetente, responder) => {
 });
 
 chrome.storage.onChanged.addListener((mudancas, area) => {
+  if (area === "local" && mudancas.fila) {
+    enviar({ tipo: "fila", itens: mudancas.fila.newValue || [] });
+  }
   if (area === "local" && mudancas.sala?.newValue && mudancas.sala.newValue !== sala) {
     sala = mudancas.sala.newValue;
     desconectar();

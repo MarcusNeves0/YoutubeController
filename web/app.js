@@ -13,6 +13,7 @@ const $ = (id) => document.getElementById(id);
 const el = {
   conexao: $("conexao"),
   semSala: $("sem-sala"),
+  app: $("app"),
   controle: $("controle"),
   capa: $("capa"),
   capaVazia: $("capa-vazia"),
@@ -81,6 +82,10 @@ function conectar() {
       pcOnline = true;
       receberEstado(msg);
       atualizarConexao();
+    } else if (msg.tipo === "resultados") {
+      mostrarResultados(msg);
+    } else if (msg.tipo === "fila") {
+      mostrarFila(msg.itens);
     }
   };
 
@@ -105,8 +110,8 @@ function enviar(obj) {
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
 }
 
-function comando(acao, valor) {
-  const msg = { tipo: "cmd", acao };
+function comando(acao, valor, extras) {
+  const msg = { tipo: "cmd", acao, ...extras };
   if (valor !== undefined) msg.valor = valor;
   enviar(msg);
 }
@@ -130,7 +135,7 @@ function atualizarConexao() {
   if (!aberto) el.conexao.textContent = "🔴 Sem conexão";
   else if (!pcOnline) el.conexao.textContent = "🟡 PC offline";
   else el.conexao.textContent = "🟢 Conectado";
-  el.controle.classList.toggle("desligado", !(aberto && pcOnline));
+  el.app.classList.toggle("desligado", !(aberto && pcOnline));
 }
 
 function formatarTempo(s) {
@@ -247,10 +252,182 @@ el.volume.addEventListener("change", () => {
   setTimeout(() => (mexendoVolume = false), 500);
 });
 
+// ---------- abas ----------
+
+const abas = document.querySelectorAll(".aba");
+const paineis = ["controle", "painel-buscar", "painel-fila"].map($);
+
+function abrirAba(id) {
+  for (const p of paineis) p.hidden = p.id !== id;
+  for (const a of abas) {
+    const ativa = a.dataset.painel === id;
+    a.classList.toggle("ativa", ativa);
+    if (ativa) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+}
+
+for (const a of abas) a.addEventListener("click", () => abrirAba(a.dataset.painel));
+
+// ---------- aviso rápido ----------
+
+let timerToast = null;
+function avisar(texto) {
+  const t = $("toast");
+  t.textContent = texto;
+  t.hidden = false;
+  clearTimeout(timerToast);
+  timerToast = setTimeout(() => (t.hidden = true), 1800);
+}
+
+// ---------- itens das listas ----------
+
+const ICONES = {
+  adicionar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v2H3zm0 4h12v2H3zm0 4h8v2H3zm14-4v4h-4v2h4v4h2v-4h4v-2h-4v-4z"/></svg>',
+  feito: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>',
+  remover: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>',
+};
+
+// Monta um item com textContent (nunca innerHTML com dados vindos de fora).
+function criarItem(item, aoTocar, acao) {
+  const li = document.createElement("li");
+  li.className = "item";
+
+  const tocar = document.createElement("button");
+  tocar.type = "button";
+  tocar.className = "item-tocar";
+  tocar.setAttribute("aria-label", `Tocar ${item.titulo}`);
+  tocar.addEventListener("click", aoTocar);
+
+  const capa = document.createElement("div");
+  capa.className = "item-capa";
+  const img = document.createElement("img");
+  img.alt = "";
+  img.loading = "lazy";
+  img.referrerPolicy = "no-referrer";
+  img.src = `https://i.ytimg.com/vi/${encodeURIComponent(item.id)}/mqdefault.jpg`;
+  capa.append(img);
+  if (item.duracao) {
+    const d = document.createElement("span");
+    d.className = "item-duracao";
+    d.textContent = item.duracao;
+    capa.append(d);
+  }
+
+  const texto = document.createElement("div");
+  texto.className = "item-texto";
+  const titulo = document.createElement("div");
+  titulo.className = "item-titulo";
+  titulo.textContent = item.titulo;
+  const canal = document.createElement("div");
+  canal.className = "item-canal";
+  canal.textContent = item.canal || "";
+  texto.append(titulo, canal);
+
+  tocar.append(capa, texto);
+
+  const botao = document.createElement("button");
+  botao.type = "button";
+  botao.className = "item-acao";
+  botao.setAttribute("aria-label", acao.rotulo);
+  botao.innerHTML = ICONES[acao.icone];
+  botao.addEventListener("click", () => acao.executar(botao));
+
+  li.append(tocar, botao);
+  return li;
+}
+
+function tocarAgora(id) {
+  comando("tocar", undefined, { id });
+  avisar("Abrindo no PC…");
+  abrirAba("controle");
+}
+
+// ---------- busca ----------
+
+let ultimaBusca = "";
+
+$("form-busca").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const texto = $("campo-busca").value.trim();
+  if (!texto) return;
+  ultimaBusca = texto;
+  $("campo-busca").blur(); // fecha o teclado do celular
+  $("resultados").replaceChildren();
+  $("busca-status").hidden = false;
+  $("busca-status").textContent = "Buscando…";
+  comando("buscar", undefined, { texto });
+});
+
+function mostrarResultados(msg) {
+  if (msg.texto !== ultimaBusca) return; // resposta de uma busca antiga
+  const itens = Array.isArray(msg.itens) ? msg.itens : [];
+  const status = $("busca-status");
+  if (msg.erro) {
+    status.textContent = "Não foi possível buscar agora. Tente de novo.";
+  } else if (!itens.length) {
+    status.textContent = `Nada encontrado para "${msg.texto}".`;
+  }
+  status.hidden = !msg.erro && itens.length > 0;
+
+  $("resultados").replaceChildren(
+    ...itens.map((item) =>
+      criarItem(item, () => tocarAgora(item.id), {
+        icone: "adicionar",
+        rotulo: `Adicionar ${item.titulo} à fila`,
+        executar: (botao) => {
+          comando("filaAdicionar", undefined, {
+            id: item.id,
+            titulo: item.titulo,
+            canal: item.canal,
+            duracao: item.duracao,
+          });
+          botao.classList.add("feito");
+          botao.innerHTML = ICONES.feito;
+          avisar("Adicionado à fila");
+        },
+      })
+    )
+  );
+}
+
+// ---------- fila ----------
+
+function mostrarFila(itens) {
+  itens = Array.isArray(itens) ? itens : [];
+  const n = itens.length;
+  $("fila-contagem").textContent = n ? `(${n})` : "";
+  $("fila-status").hidden = n > 0;
+  $("limpar-fila").hidden = n === 0;
+  const selo = $("aba-fila-contagem");
+  selo.textContent = n;
+  selo.hidden = n === 0;
+
+  $("lista-fila").replaceChildren(
+    ...itens.map((item, indice) =>
+      criarItem(
+        item,
+        () => {
+          comando("filaTocar", undefined, { indice });
+          avisar("Abrindo no PC…");
+          abrirAba("controle");
+        },
+        {
+          icone: "remover",
+          rotulo: `Tirar ${item.titulo} da fila`,
+          executar: () => comando("filaRemover", undefined, { indice }),
+        }
+      )
+    )
+  );
+}
+
+$("limpar-fila").addEventListener("click", () => comando("filaLimpar"));
+
 // ---------- início ----------
 
 if (sala) {
-  el.controle.hidden = false;
+  el.app.hidden = false;
   preencher(el.volume);
   conectar();
 } else {

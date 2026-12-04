@@ -1,6 +1,8 @@
 // Service worker: guarda o código da sala e decide qual aba do YouTube responde
 // (só a última focada mantém a conexão aberta).
 
+importScripts("lib/busca.js");
+
 const PADROES_YOUTUBE = ["https://www.youtube.com/*", "https://music.youtube.com/*"];
 
 async function obterSala() {
@@ -64,6 +66,15 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
 
       case "obterAbaAtiva":
         return { abaAtiva: await obterAbaAtiva() };
+
+      // A busca roda aqui (e não na aba) porque a aba do YouTube Music não pode
+      // baixar páginas do www.youtube.com; o service worker pode, pela host_permission.
+      case "buscar":
+        try {
+          return { itens: await BuscaYouTube.buscar(String(msg.texto || "").slice(0, 100)) };
+        } catch (e) {
+          return { itens: [], erro: String(e?.message || e) };
+        }
 
       default:
         return {};

@@ -1,5 +1,9 @@
 // Roda dentro do youtube.com e do music.youtube.com: controla o <video> e envia o estado para o celular.
 // CONFIG e urlWebSocket() vêm de config.js (carregado antes, pelo manifest).
+// Tudo fica dentro de uma função para o script poder ser injetado de novo na mesma aba
+// (quando a extensão é atualizada) sem conflito de nomes.
+(() => {
+const VERSAO = 2; // o celular usa isso para saber se a extensão tem busca e fila
 
 // Seletores de cada site: eles PODEM MUDAR. Se próxima/anterior pararem, atualize aqui.
 const EH_MUSIC = location.hostname === "music.youtube.com";
@@ -80,6 +84,7 @@ function lerEstado() {
     tempo: v ? Number(v.currentTime.toFixed(1)) : 0,
     duracao: v && Number.isFinite(v.duration) ? Math.round(v.duration) : 0,
     volume: v ? (v.muted ? 0 : Number(v.volume.toFixed(2))) : 0,
+    versao: VERSAO,
   };
 }
 
@@ -392,8 +397,24 @@ document.addEventListener("yt-navigate-finish", () => {
   setTimeout(enviarEstado, 1500); // o mediaSession às vezes atualiza um pouco depois
 });
 
+// A extensão foi atualizada/recarregada? Então este script ficou "órfão":
+// ele se desliga para não continuar respondendo com código velho.
+function extensaoViva() {
+  try {
+    return !!chrome.runtime?.id;
+  } catch {
+    return false;
+  }
+}
+
 // O <video> pode aparecer depois do carregamento, e a faixa pode trocar sozinha.
-setInterval(() => {
+const timerVigia = setInterval(() => {
+  if (!extensaoViva()) {
+    clearInterval(timerVigia);
+    ativa = false;
+    desconectar();
+    return;
+  }
   observarVideo();
   verificarTrocaDeFaixa();
 }, 1000);
@@ -405,4 +426,5 @@ setInterval(() => {
   const resposta = await mensagemExtensao({ tipo: document.hasFocus() ? "foquei" : "souAtiva" });
   definirAtiva(!!resposta?.ativa);
   observarVideo();
+})();
 })();

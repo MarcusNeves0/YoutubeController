@@ -346,6 +346,9 @@ function tocarAgora(id) {
 // ---------- busca ----------
 
 let ultimaBusca = "";
+let timerBusca = null;
+const ESPERA_BUSCA_MS = 15000;
+const AVISO_ATUALIZAR = "A extensão no PC está desatualizada. Recarregue a aba do YouTube no PC (F5) e tente de novo.";
 
 $("form-busca").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -355,12 +358,24 @@ $("form-busca").addEventListener("submit", (e) => {
   $("campo-busca").blur(); // fecha o teclado do celular
   $("resultados").replaceChildren();
   $("busca-status").hidden = false;
+  // Extensão antiga (sem busca) não manda "versao" no estado.
+  if (estado && !(estado.versao >= 2)) {
+    $("busca-status").textContent = AVISO_ATUALIZAR;
+    return;
+  }
   $("busca-status").textContent = "Buscando…";
   comando("buscar", undefined, { texto });
+  clearTimeout(timerBusca);
+  timerBusca = setTimeout(() => {
+    if (ultimaBusca === texto && $("busca-status").textContent === "Buscando…") {
+      $("busca-status").textContent = "O PC não respondeu. " + AVISO_ATUALIZAR.split(". ")[1];
+    }
+  }, ESPERA_BUSCA_MS);
 });
 
 function mostrarResultados(msg) {
   if (msg.texto !== ultimaBusca) return; // resposta de uma busca antiga
+  clearTimeout(timerBusca);
   const itens = Array.isArray(msg.itens) ? msg.itens : [];
   const status = $("busca-status");
   if (msg.erro) {

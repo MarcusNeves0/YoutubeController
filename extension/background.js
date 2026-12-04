@@ -38,8 +38,101 @@ async function abaResponde(tabId) {
   }
 }
 
-chrome.runtime.onInstalled.addListener(() => {
-  obterSala();
+// O Chrome não atualiza o script das abas que já estavam abertas quando a extensão
+// é instalada ou atualizada. Injeta a versão nova nelas (a velha se desliga sozinha).
+async function injetarNasAbasAbertas() {
+  const abas = await chrome.tabs.query({ url: PADROES_YOUTUBE });
+  for (const aba of abas) {
+    chrome.scripting
+      .executeScript({ target: { tabId: aba.id }, files: ["config.js", "content.js"] })
+      .catch(() => {}); // aba descartada/carregando: recebe o script normal ao recarregar
+  }
+}
+
+chrome.runtime.onInstalled.addListener(async () => {
+  await obterSala();
+  criarMenus();
+  atualizarSelo();
+  injetarNasAbasAbertas();
+});
+
+chrome.runtime.onStartup.addListener(atualizarSelo);
+
+// ---------- fila pelo PC: botão direito -> "Adicionar à fila do YouTube Remote" ----------
+
+const FILA_MAX = 50;
+const PAGINAS_DE_VIDEO = [
+  "https://www.youtube.com/watch*",
+  "https://music.youtube.com/watch*",
+  "https://www.youtube.com/shorts/*",
+];
+
+function criarMenus() {
+  chrome.contextMenus.removeAll(() => {
+    // Clicando com o botão direito num link/miniatura de vídeo.
+    chrome.contextMenus.create({
+      id: "fila-link",
+      title: "Adicionar à fila do YouTube Remote",
+      contexts: ["link"],
+      documentUrlPatterns: PADROES_YOUTUBE,
+      targetUrlPatterns: [...PAGINAS_DE_VIDEO, "https://youtu.be/*"],
+    });
+    // Clicando com o botão direito na própria página de um vídeo.
+    chrome.contextMenus.create({
+      id: "fila-pagina",
+      title: "Adicionar este vídeo à fila do YouTube Remote",
+      contexts: ["page"],
+      documentUrlPatterns: PAGINAS_DE_VIDEO,
+    });
+  });
+}
+
+function idDaUrl(texto) {
+  try {
+    const url = new URL(texto);
+    let id = url.searchParams.get("v");
+    if (!id && url.hostname === "youtu.be") id = url.pathname.slice(1);
+    if (!id && url.pathname.startsWith("/shorts/")) id = url.pathname.split("/")[2];
+    return /^[A-Za-z0-9_-]{11}$/.test(id || "") ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+// Título e canal pelo oEmbed público do YouTube (sem API key).
+async function dadosDoVideo(id) {
+  try {
+    const alvo = encodeURIComponent(`https://www.youtube.com/watch?v=${id}`);
+    const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${alvo}`);
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    return { titulo: String(d.title || "").slice(0, 120), canal: String(d.author_name || "").slice(0, 60) };
+  } catch {
+    return { titulo: "", canal: "" };
+  }
+}
+
+chrome.contextMenus.onClicked.addListener(async (info) => {
+  const id = idDaUrl(info.menuItemId === "fila-link" ? info.linkUrl : info.pageUrl);
+  if (!id) return;
+  const { titulo, canal } = await dadosDoVideo(id);
+  const { fila } = await chrome.storage.local.get("fila");
+  const atual = Array.isArray(fila) ? fila : [];
+  if (atual.length >= FILA_MAX) return;
+  // Salvar no storage já avisa o celular (a aba ativa escuta essa mudança).
+  await chrome.storage.local.set({ fila: [...atual, { id, titulo: titulo || "Vídeo", canal, duracao: "" }] });
+});
+
+// Mostra no ícone da extensão quantos itens tem na fila.
+async function atualizarSelo() {
+  const { fila } = await chrome.storage.local.get("fila");
+  const n = Array.isArray(fila) ? fila.length : 0;
+  await chrome.action.setBadgeBackgroundColor({ color: "#ff0033" });
+  await chrome.action.setBadgeText({ text: n ? String(n) : "" });
+}
+
+chrome.storage.onChanged.addListener((mudancas, area) => {
+  if (area === "local" && mudancas.fila) atualizarSelo();
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, responder) => {

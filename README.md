@@ -13,6 +13,10 @@ Controle o YouTube e o YouTube Music do PC pelo celular, no estilo Spotify Conne
 - **Buscar músicas e vídeos** e tocar na hora
 - **Montar uma fila**: quando o vídeo atual acaba (ou você aperta "próxima"), toca o próximo da fila
 
+## Fila pelo PC
+
+No PC também dá para colocar na fila: clique com o **botão direito** numa miniatura de vídeo (ou na página de um vídeo) e escolha **"Adicionar à fila do YouTube Remote"**. O item aparece na hora na aba **Fila** do celular, e o ícone da extensão mostra quantos itens tem na fila.
+
 ## Como usar
 
 1. Instale a extensão YouTube Remote no Chrome ou no Edge.

@@ -1,6 +1,6 @@
 // Ajuste estas duas URLs depois do deploy (veja o README).
 // Para testar localmente com `npx wrangler dev`, use WORKER_URL = "http://localhost:8787".
-const CONFIG = {
+var CONFIG = {
   WORKER_URL: "https://youtube-remote.marcusneves0.workers.dev",
   PAGES_URL: "https://youtubecontroller.pages.dev",
 };

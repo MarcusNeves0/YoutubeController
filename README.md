@@ -48,7 +48,7 @@ Depois de extrair, você terá uma pasta chamada **`extension`** com o arquivo `
    - abra **[youtubecontroller.pages.dev](https://youtubecontroller.pages.dev)** e digite o **código curto**. Ele vale por 10 minutos e funciona uma vez só.
 4. Pronto. O topo da tela do celular mostra:
    - 🟢 **Conectado**: tudo certo.
-   - 🟡 **PC offline**: nenhuma aba do YouTube ou do YouTube Music aberta no PC.
+   - 🟡 **Aguardando vídeo**: o celular está conectado, só falta abrir o YouTube ou o YouTube Music no PC.
    - 🔴 **Sem conexão**: o celular está sem internet.
 
 O celular **lembra o seu PC**: nas próximas vezes é só abrir o site (ou o app). Para conectar em outro PC, toque em **"Trocar PC"**.
@@ -78,7 +78,7 @@ Passou o QR ou o link para alguém e quer cortar o acesso? No popup da extensão
 |----------|---------|
 | "Arquivo de manifesto ausente ou ilegível" ao carregar | Você selecionou a pasta errada. Selecione a pasta **`extension`**, a que tem o `manifest.json` dentro (não a pasta de fora). |
 | A extensão sumiu ou mostra erro | A pasta foi apagada ou movida. Extraia o zip de novo no mesmo lugar e clique em ↻, ou carregue de novo. |
-| Celular fica em 🟡 PC offline | Abra (ou clique em) uma aba do YouTube no PC. Se não resolver, aperte F5 nessa aba. |
+| Celular fica em 🟡 Aguardando vídeo | Abra (ou clique em) uma aba do YouTube no PC. Se não resolver, aperte F5 nessa aba. |
 | "Código inválido ou expirado" | O código curto vale 10 minutos e uma vez só. Abra o popup de novo e use o código que estiver aparecendo. |
 | A busca diz que a extensão está desatualizada | Aperte F5 na aba do YouTube no PC. |
 

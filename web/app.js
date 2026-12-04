@@ -152,8 +152,13 @@ window.addEventListener("online", () => {
 function atualizarConexao() {
   const aberto = ws && ws.readyState === WebSocket.OPEN;
   if (!aberto) el.conexao.textContent = "🔴 Sem conexão";
-  else if (!pcOnline) el.conexao.textContent = "🟡 PC offline";
+  else if (!pcOnline) el.conexao.textContent = "🟡 Aguardando vídeo";
   else el.conexao.textContent = "🟢 Conectado";
+  el.conexao.title = !aberto
+    ? "O celular está sem internet ou o servidor não respondeu. Tentando de novo…"
+    : !pcOnline
+      ? "Abra um vídeo no YouTube ou no YouTube Music no PC."
+      : "";
   el.app.classList.toggle("desligado", !(aberto && pcOnline));
 }
 

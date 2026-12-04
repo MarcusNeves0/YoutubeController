@@ -102,9 +102,10 @@ code {
 .dica { color: var(--texto-2) !important; font-size: 14px !important; }
 a { color: #3ea6ff; }
 
-.copiar { display: flex; gap: 8px; align-items: center; margin: 4px 0 8px; }
-.copiar code { padding: 6px 10px; font-size: 14px; }
+.copiar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 8px; }
+.copiar code { padding: 6px 10px; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
 .copiar button {
+  flex-shrink: 0;
   padding: 6px 12px;
   border: 1px solid #3a3a3a;
   border-radius: 6px;

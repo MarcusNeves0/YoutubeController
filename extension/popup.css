@@ -12,6 +12,32 @@ body {
 
 h1 { font-size: 16px; margin: 0 0 4px; }
 
+.atualizar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -4px 0 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #2a1f00;
+  border: 1px solid #5c4400;
+  color: #ffd666;
+  font-size: 12px;
+  text-align: left;
+  text-decoration: none;
+}
+.atualizar[hidden] { display: none; }
+.atualizar-botao {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #ffd666;
+  color: #1a1400;
+  font-weight: 700;
+}
+.atualizar:hover .atualizar-botao { filter: brightness(1.08); }
+
 .dica { margin: 0 0 12px; color: #aaa; font-size: 13px; }
 
 .qr {

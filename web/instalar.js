@@ -23,3 +23,12 @@ for (const botao of document.querySelectorAll("[data-copiar]")) {
     setTimeout(() => (botao.textContent = "Copiar"), 1800);
   });
 }
+
+// Veio pelo aviso "Nova versão" da extensão: abre direto a resposta de como atualizar.
+if (location.hash === "#atualizar") {
+  const d = document.getElementById("atualizar");
+  if (d) {
+    d.open = true;
+    d.scrollIntoView({ block: "center" });
+  }
+}

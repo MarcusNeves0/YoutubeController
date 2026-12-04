@@ -1,5 +1,40 @@
 // Mostra o QR code da sala e o status da aba do YouTube que está respondendo.
 
+// ---------- aviso de versão nova ----------
+// Extensão instalada pela pasta não se atualiza sozinha. O site publica a versão do zip
+// em /extension-versao.json (gerado no build); se for maior que a instalada, avisa.
+
+function versaoMaior(a, b) {
+  const pa = String(a).split(".").map(Number);
+  const pb = String(b).split(".").map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] || 0;
+    const y = pb[i] || 0;
+    if (x !== y) return x > y;
+  }
+  return false;
+}
+
+async function verificarAtualizacao() {
+  const site = CONFIG.PAGES_URL.replace(/\/+$/, "");
+  const instalada = chrome.runtime.getManifest().version;
+  try {
+    const r = await fetch(`${site}/extension-versao.json`, { cache: "no-store" });
+    if (!r.ok) return;
+    const { versao } = await r.json();
+    if (!/^\d+(\.\d+){0,3}$/.test(versao) || !versaoMaior(versao, instalada)) return;
+    const el = document.getElementById("atualizar");
+    document.getElementById("atualizar-versao").textContent = versao;
+    el.href = `${site}/instalar#atualizar`;
+    el.title = `Você está na versão ${instalada}`;
+    el.hidden = false;
+  } catch {
+    // Sem internet ou site fora do ar: só não mostra o aviso.
+  }
+}
+
+verificarAtualizacao();
+
 (async function () {
   const elQr = document.getElementById("qr");
   const elLink = document.getElementById("link");

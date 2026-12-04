@@ -62,6 +62,8 @@ O app abre em tela cheia, com ícone próprio, já conectado ao seu PC.
 
 ### Atualizar para uma versão nova
 
+Quando sair uma versão nova, o popup da extensão mostra uma faixa amarela **"Nova versão disponível"** (a partir da versão 1.5.0).
+
 1. Baixe o [`extension.zip`](https://youtubecontroller.pages.dev/extension.zip) de novo.
 2. Extraia **por cima da mesma pasta** (substituindo os arquivos).
 3. Em `chrome://extensions`, clique em **↻** no card do YouTube Remote.

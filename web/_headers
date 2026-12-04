@@ -1,0 +1,5 @@
+# Cabeçalhos do Cloudflare Pages.
+# A extensão lê este arquivo para avisar quando há versão nova (popup.js).
+/extension-versao.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache

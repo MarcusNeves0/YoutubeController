@@ -2,3 +2,7 @@ node_modules/
 .wrangler/
 .dev.vars
 *.log
+
+# Gerados no build do Pages (scripts/gerar-zip.py)
+web/extension.zip
+web/extension-versao.json

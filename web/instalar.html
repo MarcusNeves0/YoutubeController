@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f0f0f">
+  <title>Instalar · YouTube Remote</title>
+  <meta name="description" content="Instale a extensão YouTube Remote no Chrome ou no Edge e controle o YouTube do PC pelo celular.">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icones/favicon-32.png">
+  <link rel="stylesheet" href="/instalar.css">
+</head>
+<body>
+  <header class="topo">
+    <img src="/icones/icone-192.png" alt="" width="40" height="40">
+    <span>YouTube Remote</span>
+  </header>
+
+  <main>
+    <section class="destaque">
+      <h1>Controle o YouTube do PC pelo celular</h1>
+      <p class="sub">Tocar, pausar, pular, volume, busca e fila, no YouTube e no YouTube Music.<br>Sem conta, sem cadastro, sem pedir dados.</p>
+      <a id="baixar" class="botao-baixar" href="/extension.zip" download>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14v-2H5v2zm7-18-5.5 5.5 1.4 1.4L11 5.8V16h2V5.8l3.1 3.1 1.4-1.4L12 2z" transform="rotate(180 12 11)"/></svg>
+        Baixar extensão
+      </a>
+      <p id="detalhes" class="detalhes">Para Google Chrome e Microsoft Edge no computador</p>
+    </section>
+
+    <section class="passos" aria-labelledby="titulo-passos">
+      <h2 id="titulo-passos">Como instalar</h2>
+      <ol>
+        <li>
+          <h3>Extraia o arquivo num lugar fixo</h3>
+          <p>Clique com o botão direito no <code>extension.zip</code> → <b>Extrair tudo…</b> e escolha uma pasta como <code>Documentos\YouTube Remote</code>.</p>
+          <p class="atencao">Não deixe em Downloads e não apague a pasta depois: o navegador lê a extensão direto dela.</p>
+        </li>
+        <li>
+          <h3>Abra a página de extensões</h3>
+          <p>Copie e cole na barra de endereço do navegador:</p>
+          <div class="copiar">
+            <code id="endereco-extensoes">chrome://extensions</code>
+            <button type="button" data-copiar="endereco-extensoes">Copiar</button>
+          </div>
+          <p class="dica">No Edge: <code>edge://extensions</code></p>
+        </li>
+        <li>
+          <h3>Ative o Modo do desenvolvedor</h3>
+          <p>É uma chave no canto superior direito (no Edge, fica no menu da esquerda).</p>
+        </li>
+        <li>
+          <h3>Carregue a pasta</h3>
+          <p>Clique em <b>Carregar sem compactação</b> e selecione a pasta <b><code>extension</code></b>, a que tem o arquivo <code>manifest.json</code> dentro.</p>
+        </li>
+        <li>
+          <h3>Fixe o ícone</h3>
+          <p>Clique no quebra-cabeça 🧩 da barra do navegador e fixe o <b>YouTube Remote</b>.</p>
+        </li>
+        <li>
+          <h3>Conecte o celular</h3>
+          <p>Abra um vídeo no YouTube e clique no ícone da extensão. No celular, leia o <b>QR code</b> ou abra <a href="/">youtubecontroller.pages.dev</a> e digite o <b>código curto</b>.</p>
+          <p class="dica">Dica: no celular, instale o site como app (Android: ⋮ → Instalar app · iPhone: Compartilhar → Adicionar à Tela de Início).</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="perguntas" aria-labelledby="titulo-perguntas">
+      <h2 id="titulo-perguntas">Dúvidas comuns</h2>
+      <details>
+        <summary>Como atualizo para uma versão nova?</summary>
+        <p>Baixe o zip de novo, extraia <b>por cima da mesma pasta</b> e clique em ↻ no card do YouTube Remote em <code>chrome://extensions</code>. Seu celular continua conectado.</p>
+      </details>
+      <details>
+        <summary>Apareceu "Arquivo de manifesto ausente"</summary>
+        <p>Você selecionou a pasta de fora. Entre nela e selecione a pasta <code>extension</code>, a que tem o <code>manifest.json</code>.</p>
+      </details>
+      <details>
+        <summary>A extensão sumiu ou mostra erro</summary>
+        <p>A pasta foi apagada ou movida. Extraia o zip de novo no mesmo lugar e clique em ↻, ou carregue a pasta de novo.</p>
+      </details>
+      <details>
+        <summary>Por que não está na Chrome Web Store?</summary>
+        <p>Ainda não foi publicada lá. Até lá, a instalação é por este arquivo. A extensão só funciona no youtube.com e no music.youtube.com, e não coleta nenhum dado.</p>
+      </details>
+      <details>
+        <summary>Alguém conseguiu meu QR. Como tiro o acesso?</summary>
+        <p>No ícone da extensão, clique em <b>Gerar novo código</b> (duas vezes, para confirmar). Todos os celulares conectados são desconectados na hora.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="rodape">YouTube Remote · sem conta, sem cadastro, sem pedir dados</footer>
+
+  <script src="/instalar.js"></script>
+</body>
+</html>

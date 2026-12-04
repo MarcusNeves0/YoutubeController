@@ -3,7 +3,7 @@
 Controle o YouTube e o YouTube Music do PC pelo celular, no estilo Spotify Connect.
 **Sem conta, sem cadastro, sem pedir dados.** Instale a extensão, leia o QR code com o celular e pronto.
 
-👉 **[Como instalar](#instalação-passo-a-passo)** · **[Baixar extension.zip](extension.zip)**
+👉 **[Como instalar](#instalação-passo-a-passo)** · **[Página de instalação](https://youtubecontroller.pages.dev/instalar)** · **[Baixar extension.zip](https://youtubecontroller.pages.dev/extension.zip)**
 
 ## O que dá para fazer pelo celular
 
@@ -21,8 +21,8 @@ Não precisa de conta nem de cadastro. Cada pessoa instala a extensão no própr
 
 ### 1. Baixe a extensão
 
-Baixe o arquivo **[extension.zip](extension.zip)**.
-O link abre a página do arquivo no GitHub: clique no botão de download (⬇) no canto direito.
+Baixe o arquivo **[extension.zip](https://youtubecontroller.pages.dev/extension.zip)** (ou use a [página de instalação](https://youtubecontroller.pages.dev/instalar), que tem este mesmo passo a passo).
+O zip é gerado automaticamente a cada deploy, então é sempre a versão mais nova da extensão.
 
 ### 2. Extraia num lugar fixo
 
@@ -62,7 +62,7 @@ O app abre em tela cheia, com ícone próprio, já conectado ao seu PC.
 
 ### Atualizar para uma versão nova
 
-1. Baixe o `extension.zip` de novo.
+1. Baixe o [`extension.zip`](https://youtubecontroller.pages.dev/extension.zip) de novo.
 2. Extraia **por cima da mesma pasta** (substituindo os arquivos).
 3. Em `chrome://extensions`, clique em **↻** no card do YouTube Remote.
 
@@ -110,7 +110,8 @@ No PC também dá para colocar na fila: clique com o **botão direito** numa min
 | Pasta        | O que é |
 |--------------|---------|
 | `extension/` | Extensão Chrome/Edge: controla o player e mostra o QR code. |
-| `web/`       | Página que abre no celular, com os controles. |
+| `web/`       | Site: a página do celular com os controles e a página `/instalar`. |
+| `scripts/`   | `gerar-zip.py`: monta o `extension.zip` no build do Pages. |
 | `worker/`    | Servidor de salas (Cloudflare Worker + Durable Object). |
 
 ## Próximos passos

@@ -34,7 +34,7 @@ npx wrangler deploy    # sobe para a Cloudflare
 2. Faça commit e push.
 3. No painel da Cloudflare: **Workers & Pages → Create → Pages → Connect to Git**, escolha este repositório e configure:
    - Framework preset: **None**
-   - Build command: *(vazio)*
+   - Build command: **`python3 scripts/gerar-zip.py`** (gera o `extension.zip` e a página `/instalar` usa ele)
    - Build output directory: **`web`**
 4. Guarde a URL gerada, algo como `https://youtube-remote.pages.dev`.
 

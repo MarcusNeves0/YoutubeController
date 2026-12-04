@@ -31,7 +31,12 @@ O indicador no topo da tela do celular mostra:
 - 🟡 **PC offline**: nenhuma aba do YouTube ou do YouTube Music aberta.
 - 🔴 **Sem conexão**: o celular está sem internet.
 
-Dica: adicione a página à tela inicial do celular para abrir como um app.
+### Instalar como app no celular
+
+- **Android (Chrome):** abra o site e toque em ⋮ → **"Instalar app"** (ou no aviso "Instalar" que aparece embaixo).
+- **iPhone (Safari):** toque em Compartilhar → **"Adicionar à Tela de Início"**. No iPhone, o app instalado não vê o que foi feito no Safari, então conecte **dentro do app** digitando o código curto uma vez.
+
+Depois disso o app abre em tela cheia, já conectado ao seu PC.
 
 ## Como funciona
 

@@ -479,6 +479,12 @@ function mostrarFila(itens) {
 
 $("limpar-fila").addEventListener("click", () => comando("filaLimpar"));
 
+// ---------- app instalável (PWA) ----------
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
+
 // ---------- início ----------
 
 // ---------- conectar pelo código curto ----------

@@ -46,6 +46,9 @@ async function injetarNasAbasAbertas() {
     chrome.scripting
       .executeScript({ target: { tabId: aba.id }, files: ["config.js", "content.js"] })
       .catch(() => {}); // aba descartada/carregando: recebe o script normal ao recarregar
+    chrome.scripting
+      .executeScript({ target: { tabId: aba.id }, files: ["pagina.js"], world: "MAIN" })
+      .catch(() => {});
   }
 }
 

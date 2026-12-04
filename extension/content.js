@@ -83,7 +83,7 @@ function lerEstado() {
     tocando: v ? !v.paused && !v.ended : false,
     tempo: v ? Number(v.currentTime.toFixed(1)) : 0,
     duracao: v && Number.isFinite(v.duration) ? Math.round(v.duration) : 0,
-    volume: v ? (v.muted ? 0 : Number(v.volume.toFixed(2))) : 0,
+    volume: volumeDoPlayer() ?? (v ? (v.muted ? 0 : Number(v.volume.toFixed(2))) : 0),
     versao: VERSAO,
   };
 }
@@ -213,7 +213,10 @@ async function executar(msg) {
     }
 
     case "volume":
-      if (!v || !Number.isFinite(valor)) return;
+      if (!Number.isFinite(valor)) return;
+      if (volumePeloPlayer(valor)) break;
+      // Plano B: mexe direto no <video> (o som muda, mas a barrinha do YouTube não acompanha).
+      if (!v) return;
       v.volume = Math.min(1, Math.max(0, valor));
       v.muted = v.volume === 0;
       break;
@@ -224,6 +227,23 @@ async function executar(msg) {
       break;
   }
   agendarEstado();
+}
+
+// Volume da barrinha do player (0 a 1), lido pelo pagina.js. null se não der para ler.
+function volumeDoPlayer() {
+  const raiz = document.documentElement;
+  document.dispatchEvent(new CustomEvent("youtube-remote:ler-volume"));
+  const pct = Number(raiz.dataset.youtubeRemoteVolumeAtual);
+  return raiz.dataset.youtubeRemoteVolumeAtual != null && Number.isFinite(pct) ? Math.min(1, Math.max(0, pct / 100)) : null;
+}
+
+// Pede ao pagina.js (que roda dentro da página) para usar o setVolume do player.
+// O evento é síncrono, então a resposta já está no DOM logo depois do dispatch.
+function volumePeloPlayer(valor) {
+  const raiz = document.documentElement;
+  delete raiz.dataset.youtubeRemoteVolume;
+  document.dispatchEvent(new CustomEvent("youtube-remote:volume", { detail: valor }));
+  return raiz.dataset.youtubeRemoteVolume === "ok";
 }
 
 function apertarAtalho(tecla, shift) {

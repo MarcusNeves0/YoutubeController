@@ -7,7 +7,7 @@ compatibility_date = "2026-12-01"
 # ORIGENS_PERMITIDAS = "https://youtube-remote.pages.dev,https://www.youtube.com,https://music.youtube.com"
 # Vazio = aceita qualquer origem (o código da sala continua sendo a "senha").
 [vars]
-ORIGENS_PERMITIDAS = ""
+ORIGENS_PERMITIDAS = "https://youtubecontroller.pages.dev,https://www.youtube.com,https://music.youtube.com"
 
 [[durable_objects.bindings]]
 name = "SALA"

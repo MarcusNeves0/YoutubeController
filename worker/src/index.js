@@ -6,7 +6,7 @@ const PAPEIS = new Set(["pc", "celular"]);
 // Tamanho máximo por mensagem: o PC manda listas (resultados da busca, fila), então tem mais espaço.
 const TAMANHO_MAXIMO = { celular: 4096, pc: 32768 };
 const TIPOS_DO_CELULAR = new Set(["cmd"]);
-const TIPOS_DO_PC = new Set(["estado", "resultados", "fila"]);
+const TIPOS_DO_PC = new Set(["estado", "resultados", "fila", "revogado"]);
 const ID_VIDEO = /^[A-Za-z0-9_-]{11}$/;
 
 // Validação de cada ação que o celular pode mandar.

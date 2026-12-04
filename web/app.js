@@ -37,6 +37,7 @@ let timerPing = null;
 let pcOnline = false;
 let arrastandoBarra = false;
 let mexendoVolume = false;
+let revogado = false; // o PC gerou um código novo: este link não vale mais
 let estado = null; // último estado recebido do PC
 let recebidoEm = 0; // performance.now() de quando chegou
 
@@ -86,11 +87,13 @@ function conectar() {
       mostrarResultados(msg);
     } else if (msg.tipo === "fila") {
       mostrarFila(msg.itens);
+    } else if (msg.tipo === "revogado") {
+      linkDesativado();
     }
   };
 
   socket.onclose = () => {
-    if (ws !== socket) return;
+    if (ws !== socket || revogado) return;
     ws = null;
     pcOnline = false;
     clearInterval(timerPing);
@@ -118,12 +121,13 @@ function comando(acao, valor, extras) {
 
 // O navegador do celular costuma derrubar a conexão quando a tela apaga.
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && !ws) {
+  if (document.visibilityState === "visible" && !ws && !revogado) {
     tentativas = 0;
     conectar();
   }
 });
 window.addEventListener("online", () => {
+  if (revogado) return;
   tentativas = 0;
   conectar();
 });
@@ -251,6 +255,25 @@ el.volume.addEventListener("change", () => {
   comando("volume", Number(el.volume.value));
   setTimeout(() => (mexendoVolume = false), 500);
 });
+
+// ---------- link desativado ----------
+
+function linkDesativado() {
+  revogado = true;
+  clearTimeout(timerReconexao);
+  clearInterval(timerPing);
+  const socket = ws;
+  ws = null;
+  socket?.close(1000, "Link desativado");
+  el.app.hidden = true;
+  el.conexao.hidden = true;
+  document.title = "YouTube Remote";
+  $("aviso-icone").textContent = "🔒";
+  $("aviso-titulo").textContent = "Este link foi desativado";
+  $("aviso-texto").textContent =
+    "Um novo código foi gerado no PC. Leia o QR code atual da extensão para conectar de novo.";
+  el.semSala.hidden = false;
+}
 
 // ---------- abas ----------
 

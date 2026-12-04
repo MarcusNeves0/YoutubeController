@@ -399,6 +399,9 @@ chrome.storage.onChanged.addListener((mudancas, area) => {
     enviar({ tipo: "fila", itens: mudancas.fila.newValue || [] });
   }
   if (area === "local" && mudancas.sala?.newValue && mudancas.sala.newValue !== sala) {
+    // Código novo gerado no popup: avisa os celulares da sala antiga que o link morreu
+    // (o envio sai antes do fechamento) e entra na sala nova.
+    enviar({ tipo: "revogado" });
     sala = mudancas.sala.newValue;
     desconectar();
     if (ativa) conectar();

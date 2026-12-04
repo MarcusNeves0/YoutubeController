@@ -160,6 +160,13 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
         return { ativa: atual === sender.tab.id };
       }
 
+      // Troca o código da sala: os celulares conectados com o link antigo perdem o acesso.
+      case "novoCodigo": {
+        const sala = crypto.randomUUID();
+        await chrome.storage.local.set({ sala });
+        return { sala };
+      }
+
       case "obterAbaAtiva":
         return { abaAtiva: await obterAbaAtiva() };
 

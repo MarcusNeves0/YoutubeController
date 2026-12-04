@@ -47,3 +47,18 @@ h1 { font-size: 16px; margin: 0 0 4px; }
 
 .status { margin: 12px 0 0; font-size: 13px; color: #aaa; }
 .status.erro { color: #ff8a80; }
+
+.novo-codigo {
+  margin-top: 14px;
+  padding: 6px 12px;
+  border: 1px solid #3a3a3a;
+  border-radius: 6px;
+  background: transparent;
+  color: #f1f1f1;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.novo-codigo:hover { background: #1f1f1f; }
+.novo-codigo.confirmar { border-color: #ff0033; color: #ff8a80; }
+.dica-pequena { margin: 6px 0 0; font-size: 11px; color: #777; }

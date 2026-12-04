@@ -41,6 +41,7 @@ Dica: adicione a página à tela inicial do celular para abrir como um app.
 - O QR code leva esse código para o celular, e os dois entram na mesma "sala".
 - O servidor só repassa os comandos e o que está tocando. Ele não guarda nada.
 - O código funciona como senha: só quem leu o QR consegue controlar o player.
+- Passou o QR para alguém e quer tirar o acesso? No popup da extensão, clique em **"Gerar novo código"**. Os celulares com o link antigo são desconectados na hora.
 - Com várias abas abertas (YouTube e YouTube Music), só a última que você usou responde.
 - Se a conexão cair, PC e celular reconectam sozinhos.
 - A busca é feita pela própria extensão no YouTube, sem API key e sem conta.
@@ -56,5 +57,4 @@ Dica: adicione a página à tela inicial do celular para abrir como um app.
 
 ## Próximos passos
 
-- [ ] Botão para gerar um novo código e desconectar celulares antigos
 - [ ] Publicar na Chrome Web Store

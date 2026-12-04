@@ -5,11 +5,36 @@
   const elLink = document.getElementById("link");
   const elStatus = document.getElementById("status");
 
-  const { sala } = await chrome.runtime.sendMessage({ tipo: "obterSala" });
-  const link = `${CONFIG.PAGES_URL.replace(/\/+$/, "")}/#sala=${sala}`;
+  let link = "";
+  function mostrarSala(sala) {
+    link = `${CONFIG.PAGES_URL.replace(/\/+$/, "")}/#sala=${sala}`;
+    elQr.innerHTML = QR.svg(link, { borda: 3 });
+    elLink.value = link;
+  }
 
-  elQr.innerHTML = QR.svg(link, { borda: 3 });
-  elLink.value = link;
+  const { sala } = await chrome.runtime.sendMessage({ tipo: "obterSala" });
+  mostrarSala(sala);
+
+  // Dois cliques para confirmar (evita trocar o código sem querer).
+  const elNovo = document.getElementById("novo-codigo");
+  let timerConfirmar = null;
+  elNovo.addEventListener("click", async () => {
+    if (!elNovo.classList.contains("confirmar")) {
+      elNovo.classList.add("confirmar");
+      elNovo.textContent = "Clique de novo para confirmar";
+      timerConfirmar = setTimeout(() => {
+        elNovo.classList.remove("confirmar");
+        elNovo.textContent = "Gerar novo código";
+      }, 4000);
+      return;
+    }
+    clearTimeout(timerConfirmar);
+    const r = await chrome.runtime.sendMessage({ tipo: "novoCodigo" });
+    mostrarSala(r.sala);
+    elNovo.classList.remove("confirmar");
+    elNovo.textContent = "Novo código gerado ✓";
+    setTimeout(() => (elNovo.textContent = "Gerar novo código"), 2500);
+  });
 
   document.getElementById("copiar").addEventListener("click", async (e) => {
     await navigator.clipboard.writeText(link);

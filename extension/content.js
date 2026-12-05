@@ -17,6 +17,7 @@ const SELETORES = EH_MUSIC
       titulo: "ytmusic-player-bar .title",
       canal: "ytmusic-player-bar .byline a, ytmusic-player-bar .byline",
       capa: "ytmusic-player-bar img.image",
+      curtir: "ytmusic-player-bar ytmusic-like-button-renderer #button-shape-like button",
     }
   : {
       // YouTube normal
@@ -26,7 +27,15 @@ const SELETORES = EH_MUSIC
       titulo: "#title h1, h1.ytd-watch-metadata",
       canal: "#owner #channel-name a",
       capa: null,
+      // Há cópias escondidas do botão na página; usa a primeira visível.
+      curtir: "ytd-watch-metadata like-button-view-model button, like-button-view-model button",
     };
+
+// Anúncio: o player ganha a classe ad-showing; o botão "Pular" aparece depois da contagem.
+// Só avisamos o celular: o YouTube ignora clique automático no "Pular" (testado em 12/2026).
+const SELETOR_ANUNCIO = "#movie_player.ad-showing, #movie_player.ad-interrupting";
+const SELETOR_PULAR =
+  ".ytp-skip-ad-button, .ytp-ad-skip-button-modern, .ytp-ad-skip-button, .ytp-ad-skip-button-container button";
 
 const BACKOFF_MS = [1000, 2000, 5000, 10000];
 const PING_MS = 20000;
@@ -51,6 +60,21 @@ function video() {
 
 function visivel(el) {
   return !!el && el.offsetParent !== null && getComputedStyle(el).display !== "none";
+}
+
+function primeiroVisivel(seletor) {
+  for (const el of document.querySelectorAll(seletor)) if (visivel(el)) return el;
+  return null;
+}
+
+function emAnuncio() {
+  return !!document.querySelector(SELETOR_ANUNCIO);
+}
+
+// true/false; null quando não há botão (anúncio, página sem vídeo, layout novo do YouTube).
+function curtido() {
+  const botao = primeiroVisivel(SELETORES.curtir);
+  return botao ? botao.getAttribute("aria-pressed") === "true" : null;
 }
 
 function idDoVideo() {
@@ -84,6 +108,9 @@ function lerEstado() {
     tempo: v ? Number(v.currentTime.toFixed(1)) : 0,
     duracao: v && Number.isFinite(v.duration) ? Math.round(v.duration) : 0,
     volume: volumeDoPlayer() ?? (v ? (v.muted ? 0 : Number(v.volume.toFixed(2))) : 0),
+    anuncio: emAnuncio(),
+    podePular: !!primeiroVisivel(SELETOR_PULAR),
+    curtido: curtido(),
     versao: VERSAO,
   };
 }
@@ -221,6 +248,13 @@ async function executar(msg) {
       v.muted = v.volume === 0;
       break;
 
+    case "curtir": {
+      const botao = primeiroVisivel(SELETORES.curtir);
+      if (botao) botao.click();
+      setTimeout(enviarEstado, 600); // o aria-pressed muda um instante depois
+      break;
+    }
+
     case "seek":
       if (!v || !Number.isFinite(valor)) return;
       v.currentTime = Math.min(Math.max(0, valor), Number.isFinite(v.duration) ? v.duration : valor);
@@ -271,7 +305,8 @@ function observarVideo() {
 let ultimaFaixa = "";
 function verificarTrocaDeFaixa() {
   const md = navigator.mediaSession?.metadata;
-  const faixa = `${md?.title || ""}|${md?.artist || ""}|${location.href}`;
+  // Inclui anúncio e curtida: mudam sem nenhum evento do <video>.
+  const faixa = `${md?.title || ""}|${md?.artist || ""}|${location.href}|${emAnuncio()}|${!!primeiroVisivel(SELETOR_PULAR)}|${curtido()}`;
   if (faixa !== ultimaFaixa) {
     ultimaFaixa = faixa;
     agendarEstado();

@@ -201,11 +201,32 @@ function receberEstado(msg) {
   el.barra.max = msg.duracao || 0;
   el.duracao.textContent = formatarTempo(msg.duracao);
 
+  mostrarCurtida(msg.curtido);
+  mostrarAnuncio(msg);
+
   if (!mexendoVolume && Number.isFinite(msg.volume)) {
     el.volume.value = msg.volume;
     preencher(el.volume);
   }
   desenharTempo();
+}
+
+// curtido: true/false, ou outro valor quando não há botão (anúncio, extensão antiga).
+function mostrarCurtida(curtido) {
+  const botao = $("curtir");
+  botao.hidden = typeof curtido !== "boolean";
+  botao.setAttribute("aria-pressed", String(!!curtido));
+  botao.setAttribute("aria-label", curtido ? "Remover Gostei" : "Gostei");
+  $("icone-curtir").toggleAttribute("hidden", !!curtido);
+  $("icone-curtido").toggleAttribute("hidden", !curtido);
+}
+
+function mostrarAnuncio(msg) {
+  // O YouTube só aceita o "Pular" clicado no próprio PC; aqui só avisamos quando já dá.
+  $("anuncio").hidden = !msg.anuncio;
+  $("anuncio-texto").textContent = msg.podePular
+    ? "Anúncio no PC · já dá para pular por lá"
+    : "Anúncio tocando no PC";
 }
 
 function mostrarPlay(tocando) {
@@ -238,6 +259,22 @@ el.play.addEventListener("click", () => {
   }
 });
 el.anterior.addEventListener("click", () => comando("anterior"));
+
+let timerCurtir = null;
+$("curtir").addEventListener("click", () => {
+  if (typeof estado?.curtido !== "boolean") return;
+  const antes = estado.curtido;
+  comando("curtir");
+  mostrarCurtida(!antes); // muda na hora; o estado real chega logo depois
+  clearTimeout(timerCurtir);
+  timerCurtir = setTimeout(() => {
+    // Nada mudou no PC: quase sempre é porque o YouTube não está com login feito.
+    if (estado?.curtido === antes) {
+      mostrarCurtida(antes);
+      avisar("Não deu para curtir. Entre na sua conta do YouTube no PC.");
+    }
+  }, 2500);
+});
 el.proxima.addEventListener("click", () => comando("proxima"));
 
 el.barra.addEventListener("input", () => {

@@ -12,6 +12,8 @@ Controle o YouTube e o YouTube Music do PC pelo celular, no estilo Spotify Conne
 - Pular para a próxima ou voltar para a anterior
 - Avançar ou voltar no vídeo pela barra de progresso
 - Ajustar o volume
+- **Curtir** o vídeo (precisa estar com login no YouTube do PC)
+- Ver quando um anúncio está tocando no PC e quando já dá para pular (o "Pular" em si precisa ser clicado no PC: o YouTube não aceita clique automático)
 - **Buscar músicas e vídeos** e tocar na hora
 - **Montar uma fila**: quando o vídeo atual acaba (ou você aperta "próxima"), toca o próximo da fila
 

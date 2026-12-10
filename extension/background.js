@@ -162,25 +162,17 @@ chrome.storage.onChanged.addListener((mudancas, area) => {
 });
 
 // ---------- pular anúncio (opcional) ----------
-// O YouTube ignora clique feito por script no "Pular". Com a permissão opcional "debugger",
-// a extensão faz um clique de verdade: conecta na aba, clica e já desconecta. A faixa
+// O YouTube ignora clique feito por script no "Pular". Com a permissão "debugger", a
+// extensão faz um clique de verdade: conecta na aba, clica e já desconecta. A faixa
 // "começou a depurar este navegador" do Chrome aparece só nesse instante.
+// O Chrome não deixa "debugger" ser permissão opcional, então ela vem no manifest, mas
+// só é usada se a pessoa ativar "Pular anúncio pelo celular" no popup (desligado por padrão).
 // Só funciona quando o próprio YouTube já mostra o botão "Pular".
-const PERMISSAO_PULAR = { permissions: ["debugger"] };
 let pulando = false;
 
-function pularAtivo() {
-  return chrome.permissions.contains(PERMISSAO_PULAR);
+async function pularAtivo() {
+  return !!(await chrome.storage.local.get("pularAnuncio")).pularAnuncio;
 }
-
-// O content script não consegue consultar permissões: fica um espelho no storage.
-async function sincronizarPular() {
-  await chrome.storage.local.set({ pularAnuncio: await pularAtivo() });
-}
-chrome.permissions.onAdded.addListener(sincronizarPular);
-chrome.permissions.onRemoved.addListener(sincronizarPular);
-chrome.runtime.onStartup.addListener(sincronizarPular);
-chrome.runtime.onInstalled.addListener(sincronizarPular);
 
 async function cliqueReal(tabId, seletor) {
   if (!(await pularAtivo())) return { ok: false, erro: "desativado" };

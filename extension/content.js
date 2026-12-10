@@ -33,7 +33,7 @@ const SELETORES = EH_MUSIC
 
 // Anúncio: o player ganha a classe ad-showing; o botão "Pular" aparece depois da contagem.
 // O YouTube ignora clique de script no "Pular" (testado em 12/2026). Se a pessoa ativou a
-// opção no popup, o background faz um clique de verdade pela permissão "debugger".
+// opção no popup, o background faz um clique de verdade pela API de depuração.
 const SELETOR_ANUNCIO = "#movie_player.ad-showing, #movie_player.ad-interrupting";
 const SELETOR_PULAR =
   ".ytp-skip-ad-button, .ytp-ad-skip-button-modern, .ytp-ad-skip-button, .ytp-ad-skip-button-container button";

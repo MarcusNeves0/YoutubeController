@@ -15,6 +15,7 @@ Controle o YouTube e o YouTube Music do PC pelo celular, no estilo Spotify Conne
 - **Curtir** o vídeo (precisa estar com login no YouTube do PC)
 - **Pular anúncio** quando o YouTube liberar o botão "Pular" (opcional, desligado por padrão: ative no popup da extensão em "Pular anúncio pelo celular". Ao pular, o Chrome mostra por um instante a faixa "começou a depurar este navegador")
 - **Buscar músicas e vídeos** e tocar na hora
+- **Vários PCs** (casa, trabalho…): toque no nome do PC no topo para trocar, renomear ou adicionar outro
 - **Montar uma fila**: quando o vídeo atual acaba (ou você aperta "próxima"), toca o próximo da fila
 
 ## Instalação (passo a passo)

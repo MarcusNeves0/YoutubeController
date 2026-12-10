@@ -43,25 +43,74 @@ let recebidoEm = 0; // performance.now() de quando chegou
 
 // ---------- sala ----------
 
-// A sala vem do link do QR (#sala=...) ou fica guardada no celular depois de conectar
-// uma vez (pelo QR ou pelo código curto), para não precisar repetir.
-const CHAVE_SALA = "youtube-remote:sala";
-const salaValida = (s) => !!s && /^[A-Za-z0-9-]{16,64}$/.test(s);
+// Cada PC é uma sala. O celular guarda a lista "Meus PCs" (sala + nome que a pessoa deu)
+// e qual está em uso. Tudo fica só neste celular: não há conta.
+// A sala nova vem do link do QR (#sala=...) ou do código curto.
+const CHAVE_SALA = "youtube-remote:sala"; // PC em uso
+const CHAVE_PCS = "youtube-remote:pcs"; // [{ sala, nome }]
+const MAX_PCS = 10;
+const MAX_NOME = 30;
+const salaValida = (s) => typeof s === "string" && /^[A-Za-z0-9-]{16,64}$/.test(s);
+
+function lerPcs() {
+  try {
+    const lista = JSON.parse(localStorage.getItem(CHAVE_PCS) || "[]");
+    if (!Array.isArray(lista)) return [];
+    return lista
+      .filter((p) => salaValida(p?.sala))
+      .map((p) => ({ sala: p.sala, nome: String(p.nome || "").trim().slice(0, MAX_NOME) || "PC" }))
+      .slice(0, MAX_PCS);
+  } catch {
+    return [];
+  }
+}
+
+function salvarPcs(lista) {
+  localStorage.setItem(CHAVE_PCS, JSON.stringify(lista.slice(-MAX_PCS)));
+}
+
+function nomeLivre(lista) {
+  let n = lista.length + 1;
+  while (lista.some((p) => p.nome === `PC ${n}`)) n++;
+  return `PC ${n}`;
+}
+
+// Põe a sala na lista (se ainda não está) e passa a usar ela.
+function adicionarPc(sala) {
+  const lista = lerPcs();
+  if (!lista.some((p) => p.sala === sala)) {
+    lista.push({ sala, nome: nomeLivre(lista) });
+    salvarPcs(lista);
+  }
+  localStorage.setItem(CHAVE_SALA, sala);
+}
+
+function removerPc(salaRemovida) {
+  salvarPcs(lerPcs().filter((p) => p.sala !== salaRemovida));
+  if (localStorage.getItem(CHAVE_SALA) === salaRemovida) localStorage.removeItem(CHAVE_SALA);
+}
 
 function lerSala() {
   const doLink = new URLSearchParams(location.hash.slice(1)).get("sala");
   if (salaValida(doLink)) {
-    localStorage.setItem(CHAVE_SALA, doLink);
+    adicionarPc(doLink);
+    // Tira o código do endereço: recarregar depois não pode voltar para este PC à força.
+    history.replaceState(null, "", location.pathname);
     return doLink;
   }
   const guardada = localStorage.getItem(CHAVE_SALA);
-  return salaValida(guardada) ? guardada : null;
+  if (!salaValida(guardada)) return null;
+  adicionarPc(guardada); // quem já usava antes da lista entra como "PC 1"
+  return guardada;
 }
 
-// Esquece a sala e volta para a tela de conectar.
-function esquecerSala() {
-  localStorage.removeItem(CHAVE_SALA);
+// Troca de PC (ou sai de todos, com null) e recarrega a página.
+function usarPc(novaSala) {
+  if (novaSala) localStorage.setItem(CHAVE_SALA, novaSala);
+  else localStorage.removeItem(CHAVE_SALA);
   history.replaceState(null, "", location.pathname);
+  window.scrollTo(0, 0);
+  location.reload();
 }
 
 const sala = lerSala();
@@ -160,6 +209,9 @@ function atualizarConexao() {
       ? "Abra um vídeo no YouTube ou no YouTube Music no PC."
       : "";
   el.app.classList.toggle("desligado", !(aberto && pcOnline));
+  // Lista "Meus PCs" aberta: atualiza a situação do PC em uso (sem atrapalhar quem renomeia).
+  const lista = $("pcs");
+  if (lista.open && !lista.querySelector(".pc-form")) desenharPcs();
 }
 
 function formatarTempo(s) {
@@ -336,8 +388,9 @@ function linkDesativado() {
   el.app.hidden = true;
   el.conexao.hidden = true;
   document.title = "YouTube Remote";
-  esquecerSala();
-  $("trocar").hidden = true;
+  removerPc(sala);
+  history.replaceState(null, "", location.pathname);
+  mostrarSeletor(null);
   $("aviso-icone").textContent = "🔒";
   $("aviso-titulo").textContent = "Este link foi desativado";
   $("aviso-texto").textContent =
@@ -569,11 +622,9 @@ $("form-codigo").addEventListener("submit", async (e) => {
     });
     const d = await r.json().catch(() => ({}));
     if (r.ok && salaValida(d.sala)) {
-      localStorage.setItem(CHAVE_SALA, d.sala);
-      history.replaceState(null, "", location.pathname);
+      adicionarPc(d.sala);
       campoCodigo.blur(); // fecha o teclado antes de recarregar
-      window.scrollTo(0, 0);
-      location.reload();
+      usarPc(d.sala);
       return;
     }
     erro.textContent = d.erro || "Código inválido ou expirado.";
@@ -583,14 +634,175 @@ $("form-codigo").addEventListener("submit", async (e) => {
   $("botao-codigo").disabled = false;
 });
 
+// ---------- meus PCs ----------
+
+const dialogoPcs = $("pcs");
+const ICONE_RENOMEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
+const ICONE_REMOVER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
+let onlinePorSala = {}; // resposta do /presenca: { sala: true/false }
+let presencaCarregada = false;
+
+// Botão do topo: mostra o nome do PC em uso, ou "Meus PCs" quando não há um em uso.
+function mostrarSeletor(salaAtual) {
+  const lista = lerPcs();
+  const atual = lista.find((p) => p.sala === salaAtual);
+  $("trocar").hidden = !atual && lista.length === 0;
+  $("marca").hidden = !$("trocar").hidden;
+  $("nome-pc").textContent = atual ? atual.nome : "Meus PCs";
+  $("trocar").setAttribute("aria-label", atual ? `PC em uso: ${atual.nome}. Trocar de PC` : "Meus PCs");
+}
+
+async function carregarPresenca() {
+  const salas = lerPcs().map((p) => p.sala);
+  if (!salas.length) return;
+  try {
+    const r = await fetch(`${WORKER_URL.replace(/\/+$/, "")}/presenca`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ salas }),
+    });
+    const d = await r.json();
+    onlinePorSala = d && typeof d.online === "object" ? d.online : {};
+  } catch {
+    onlinePorSala = {};
+  }
+  presencaCarregada = true;
+  if (dialogoPcs.open) desenharPcs();
+}
+
+function situacaoDoPc(p) {
+  const emUso = p.sala === sala;
+  const conectado = emUso && ws?.readyState === WebSocket.OPEN;
+  const online = conectado ? pcOnline : !!onlinePorSala[p.sala];
+  let texto;
+  if (emUso && !conectado) texto = "Em uso · sem conexão";
+  else if (emUso) texto = online ? "Em uso · com vídeo aberto" : "Em uso · aguardando vídeo";
+  else if (!presencaCarregada) texto = "Verificando…";
+  else texto = online ? "Com vídeo aberto" : "Sem vídeo aberto";
+  return { emUso, online, texto };
+}
+
+function desenharPcs() {
+  const ul = $("lista-pcs");
+  ul.textContent = "";
+  for (const p of lerPcs()) {
+    const { emUso, online, texto } = situacaoDoPc(p);
+    const li = document.createElement("li");
+    li.className = "pc" + (emUso ? " atual" : "");
+
+    const escolher = document.createElement("button");
+    escolher.type = "button";
+    escolher.className = "pc-escolher";
+    const ponto = document.createElement("span");
+    ponto.className = "pc-ponto" + (online ? " online" : "");
+    const textos = document.createElement("span");
+    textos.className = "pc-textos";
+    const nome = document.createElement("span");
+    nome.className = "pc-nome";
+    nome.textContent = p.nome;
+    const sub = document.createElement("span");
+    sub.className = "pc-sub";
+    sub.textContent = texto;
+    textos.append(nome, sub);
+    escolher.append(ponto, textos);
+    escolher.setAttribute("aria-label", `${p.nome}: ${texto}`);
+    escolher.addEventListener("click", () => {
+      if (emUso) dialogoPcs.close();
+      else usarPc(p.sala);
+    });
+
+    const renomear = document.createElement("button");
+    renomear.type = "button";
+    renomear.className = "pc-acao";
+    renomear.innerHTML = ICONE_RENOMEAR;
+    renomear.setAttribute("aria-label", `Renomear ${p.nome}`);
+    renomear.addEventListener("click", () => editarNome(li, p));
+
+    const remover = document.createElement("button");
+    remover.type = "button";
+    remover.className = "pc-acao";
+    remover.innerHTML = ICONE_REMOVER;
+    remover.setAttribute("aria-label", `Remover ${p.nome}`);
+    let timerConfirmar = null;
+    remover.addEventListener("click", () => {
+      // Dois toques: o primeiro só pergunta.
+      if (!remover.classList.contains("confirmar")) {
+        remover.classList.add("confirmar");
+        remover.textContent = "Remover?";
+        timerConfirmar = setTimeout(desenharPcs, 3000);
+        return;
+      }
+      clearTimeout(timerConfirmar);
+      removerPc(p.sala);
+      if (emUso) {
+        const resto = lerPcs();
+        usarPc(resto.length ? resto[0].sala : null);
+        return;
+      }
+      desenharPcs();
+      mostrarSeletor(sala);
+    });
+
+    li.append(escolher, renomear, remover);
+    ul.append(li);
+  }
+}
+
+function editarNome(li, p) {
+  const form = document.createElement("form");
+  form.className = "pc-form";
+  const campo = document.createElement("input");
+  campo.type = "text";
+  campo.value = p.nome;
+  campo.maxLength = MAX_NOME;
+  campo.setAttribute("aria-label", "Nome do PC");
+  campo.enterKeyHint = "done";
+  const salvar = document.createElement("button");
+  salvar.type = "submit";
+  salvar.textContent = "Salvar";
+  form.append(campo, salvar);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const novo = campo.value.trim().slice(0, MAX_NOME);
+    if (novo) {
+      salvarPcs(lerPcs().map((x) => (x.sala === p.sala ? { ...x, nome: novo } : x)));
+    }
+    campo.blur();
+    desenharPcs();
+    mostrarSeletor(sala);
+  });
+  campo.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      desenharPcs();
+    }
+  });
+  li.textContent = "";
+  li.append(form);
+  campo.focus();
+  campo.select();
+}
+
 $("trocar").addEventListener("click", () => {
-  esquecerSala();
-  location.reload();
+  presencaCarregada = false;
+  desenharPcs();
+  dialogoPcs.showModal();
+  carregarPresenca();
+});
+$("pcs-fechar").addEventListener("click", () => dialogoPcs.close());
+// Toque fora da caixa fecha.
+dialogoPcs.addEventListener("click", (e) => {
+  if (e.target === dialogoPcs) dialogoPcs.close();
+});
+$("pcs-adicionar").addEventListener("click", () => {
+  // Tela de conectar, sem esquecer os PCs da lista.
+  if (sala) usarPc(null);
+  else dialogoPcs.close();
 });
 
+mostrarSeletor(sala);
 if (sala) {
   el.app.hidden = false;
-  $("trocar").hidden = false;
   preencher(el.volume);
   conectar();
 } else {

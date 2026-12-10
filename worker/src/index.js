@@ -9,6 +9,8 @@ const TIPOS_DO_CELULAR = new Set(["cmd"]);
 const TIPOS_DO_PC = new Set(["estado", "resultados", "fila", "revogado"]);
 const ID_VIDEO = /^[A-Za-z0-9_-]{11}$/;
 
+const MAX_PRESENCA = 10; // PCs consultados por vez na lista do celular
+
 // Validação de cada ação que o celular pode mandar.
 const ACOES = {
   playPause: () => true,
@@ -150,6 +152,33 @@ export default {
       return rotaPareamento(partes[1], request, env, origem);
     }
 
+    // Lista "Meus PCs" do celular: diz quais salas têm um PC conectado agora.
+    // POST para os códigos das salas não irem na URL (e nos logs).
+    if (partes.length === 1 && partes[0] === "presenca") {
+      if (request.method !== "POST") return json({ erro: "Use POST" }, 405, origem);
+      if (!origemPermitida(origem, env)) return json({ erro: "Origem não permitida" }, 403, origem);
+      let corpo;
+      try {
+        corpo = await request.json();
+      } catch {
+        return json({ erro: "JSON inválido" }, 400, origem);
+      }
+      const salas = Array.isArray(corpo?.salas)
+        ? [...new Set(corpo.salas.filter((s) => typeof s === "string" && FORMATO_SALA.test(s)))].slice(0, MAX_PRESENCA)
+        : [];
+      const online = {};
+      await Promise.all(
+        salas.map(async (s) => {
+          try {
+            online[s] = await env.SALA.get(env.SALA.idFromName(s)).pcOnline();
+          } catch {
+            online[s] = false;
+          }
+        })
+      );
+      return json({ online }, 200, origem);
+    }
+
     if (partes.length !== 2 || partes[0] !== "sala") {
       return new Response("Não encontrado", { status: 404, headers: cabecalhosCors(origem) });
     }
@@ -252,6 +281,11 @@ export class Sala extends DurableObject {
     if (papel === "pc" && this.abertos("pc", ws).length === 0) {
       this.enviar("celular", { tipo: "presenca", pc: false });
     }
+  }
+
+  // RPC usado pela rota /presenca.
+  pcOnline() {
+    return this.abertos("pc").length > 0;
   }
 
   abertos(tag, ignorar) {

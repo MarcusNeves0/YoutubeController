@@ -20,10 +20,14 @@
 </head>
 <body>
   <header class="topo">
-    <span class="marca">YouTube Remote</span>
+    <span id="marca" class="marca">YouTube Remote</span>
+    <button id="trocar" class="seletor-pc" type="button" aria-haspopup="dialog" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h6v2H8v2h8v-2h-2v-2h6a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 13H4V5h16v11z"/></svg>
+      <span id="nome-pc" class="nome-pc">PC</span>
+      <svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg>
+    </button>
     <span class="topo-direita">
       <span id="conexao" class="conexao" role="status">🔴 Sem conexão</span>
-      <button id="trocar" class="botao-texto" type="button" hidden>Trocar PC</button>
     </span>
   </header>
 
@@ -125,6 +129,16 @@
     </button>
   </nav>
   </div>
+
+  <dialog id="pcs" class="pcs" aria-labelledby="pcs-titulo">
+    <div class="pcs-topo">
+      <h2 id="pcs-titulo">Meus PCs</h2>
+      <button id="pcs-fechar" class="botao-texto" type="button">Fechar</button>
+    </div>
+    <ul id="lista-pcs" class="lista-pcs"></ul>
+    <button id="pcs-adicionar" class="pcs-adicionar" type="button">+ Adicionar outro PC</button>
+    <p class="pcs-dica">Cada PC tem o próprio QR code e código, no ícone da extensão. Os nomes ficam só neste celular.</p>
+  </dialog>
 
   <div id="toast" class="aviso-toast" role="status" hidden></div>
 

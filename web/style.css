@@ -449,3 +449,122 @@ body { overflow: hidden; }
   transition: opacity 0.2s;
 }
 .aviso-toast[hidden] { display: block; opacity: 0; }
+
+/* ---------- meus PCs ---------- */
+.marca[hidden] { display: none; }
+.seletor-pc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 55%;
+  margin-left: -8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.seletor-pc[hidden] { display: none; }
+.seletor-pc:active { background: var(--superficie); }
+.seletor-pc svg { width: 18px; height: 18px; fill: currentColor; flex: none; }
+.seletor-pc .seta { width: 20px; height: 20px; margin-left: -4px; color: var(--texto-2); }
+.nome-pc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.pcs {
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 16px;
+  border: 1px solid #2a2a2a;
+  border-radius: 16px;
+  background: #181818;
+  color: var(--texto);
+}
+.pcs::backdrop { background: rgba(0, 0, 0, 0.6); }
+.pcs-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.pcs-topo h2 { font-size: 18px; margin: 0; }
+
+.lista-pcs { list-style: none; margin: 0; padding: 0; }
+.pc {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 12px;
+}
+.pc.atual { background: #232323; }
+.pc-escolher {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pc-ponto { width: 10px; height: 10px; border-radius: 50%; flex: none; background: #555; }
+.pc-ponto.online { background: #2ba640; }
+.pc-textos { min-width: 0; }
+.pc-nome { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-sub { display: block; font-size: 12px; color: var(--texto-2); }
+.pc-acao {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--texto-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.pc-acao:active { background: #2a2a2a; }
+.pc-acao svg { width: 20px; height: 20px; fill: currentColor; }
+.pc-acao.confirmar { width: auto; padding: 0 10px; border-radius: 20px; color: #ff8a80; font: inherit; font-size: 13px; }
+
+.pc-form { flex: 1; display: flex; gap: 8px; padding: 6px; }
+.pc-form input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #333;
+  border-radius: 8px;
+  background: var(--fundo);
+  color: var(--texto);
+  font: inherit;
+  user-select: text;
+}
+.pc-form input:focus { outline: 2px solid #3ea6ff; outline-offset: -1px; }
+.pc-form button {
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--texto);
+  color: var(--fundo);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pcs-adicionar {
+  width: 100%;
+  margin-top: 12px;
+  height: 44px;
+  border: 1px dashed #3a3a3a;
+  border-radius: 12px;
+  background: none;
+  color: #3ea6ff;
+  font: inherit;
+  cursor: pointer;
+}
+.pcs-dica { margin: 10px 4px 0; font-size: 12px; color: #777; }

@@ -257,8 +257,15 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border: 0; bo
 .volume svg { width: 22px; height: 22px; fill: var(--texto-2); flex: none; }
 
 /* ---------- abas (Tocando / Buscar / Fila) ---------- */
-html, body { height: 100dvh; }
-body { overflow: hidden; }
+/* O app fica preso às bordas da tela (position: fixed) em vez de usar a altura calculada
+   (100vh/100dvh). Depois de recarregar com o teclado aberto, ou no app instalado, o celular
+   às vezes calcula essa altura errada e a barra de abas ficava fora da tela. */
+body {
+  position: fixed;
+  inset: 0;
+  height: auto; /* quem manda é o inset (ou a rede de segurança do app.js) */
+  overflow: hidden;
+}
 
 .app {
   flex: 1;

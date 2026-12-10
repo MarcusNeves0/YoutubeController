@@ -825,9 +825,24 @@ function voltarAoTopo() {
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
   }
+  ajustarAltura();
+}
+
+// Rede de segurança: se a barra de abas passou da parte visível da tela, prende o app
+// na altura visível de verdade (visualViewport). Volta ao normal quando não precisa mais.
+function ajustarAltura() {
+  const abas = document.querySelector(".abas");
+  const visivel = window.visualViewport?.height || window.innerHeight;
+  if (!abas || el.app.hidden) return;
+  const fundo = abas.getBoundingClientRect().bottom;
+  if (fundo > visivel + 1) document.body.style.height = `${Math.round(visivel)}px`;
+  else if (document.body.style.height && Math.abs(visivel - window.innerHeight) < 1) document.body.style.height = "";
 }
 voltarAoTopo();
 window.addEventListener("load", voltarAoTopo);
+window.addEventListener("resize", () => setTimeout(voltarAoTopo, 150));
+// Alguns celulares só acertam o tamanho da tela um instante depois de recarregar.
+for (const ms of [300, 1000, 2500]) setTimeout(voltarAoTopo, ms);
 window.addEventListener("pageshow", voltarAoTopo);
 document.addEventListener("focusout", () => setTimeout(voltarAoTopo, 150));
 window.visualViewport?.addEventListener("resize", () => setTimeout(voltarAoTopo, 150));

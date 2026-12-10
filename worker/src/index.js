@@ -23,6 +23,7 @@ const ACOES = {
   filaTocar: (d) => Number.isInteger(d.indice) && d.indice >= 0 && d.indice < 100,
   filaLimpar: () => true,
   curtir: () => true,
+  pularAnuncio: () => true,
 };
 
 // ---------- código curto de pareamento ----------

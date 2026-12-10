@@ -222,11 +222,16 @@ function mostrarCurtida(curtido) {
 }
 
 function mostrarAnuncio(msg) {
-  // O YouTube só aceita o "Pular" clicado no próprio PC; aqui só avisamos quando já dá.
+  // O botão só aparece se a opção "Pular anúncio pelo celular" estiver ativada no popup
+  // da extensão (o YouTube ignora clique automático sem ela).
+  const botao = !!(msg.podePular && msg.pularAtivo);
   $("anuncio").hidden = !msg.anuncio;
-  $("anuncio-texto").textContent = msg.podePular
-    ? "Anúncio no PC · já dá para pular por lá"
-    : "Anúncio tocando no PC";
+  $("pular-anuncio").hidden = !botao;
+  $("anuncio-texto").textContent = !msg.podePular
+    ? "Anúncio tocando no PC"
+    : botao
+      ? "Anúncio no PC"
+      : "Anúncio no PC · já dá para pular por lá";
 }
 
 function mostrarPlay(tocando) {
@@ -259,6 +264,12 @@ el.play.addEventListener("click", () => {
   }
 });
 el.anterior.addEventListener("click", () => comando("anterior"));
+
+$("pular-anuncio").addEventListener("click", () => {
+  comando("pularAnuncio");
+  $("pular-anuncio").hidden = true;
+  avisar("Pulando anúncio…");
+});
 
 let timerCurtir = null;
 $("curtir").addEventListener("click", () => {

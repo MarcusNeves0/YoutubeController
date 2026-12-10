@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
   "name": "YouTube Remote",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Controle o YouTube e o YouTube Music do PC pelo celular. Sem conta, sem cadastro: é só ler o QR code.",
   "permissions": ["storage", "scripting", "contextMenus"],
+  "optional_permissions": ["debugger"],
   "host_permissions": ["https://www.youtube.com/*", "https://music.youtube.com/*"],
   "background": {
     "service_worker": "background.js"

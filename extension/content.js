@@ -32,7 +32,8 @@ const SELETORES = EH_MUSIC
     };
 
 // Anúncio: o player ganha a classe ad-showing; o botão "Pular" aparece depois da contagem.
-// Só avisamos o celular: o YouTube ignora clique automático no "Pular" (testado em 12/2026).
+// O YouTube ignora clique de script no "Pular" (testado em 12/2026). Se a pessoa ativou a
+// opção no popup, o background faz um clique de verdade pela permissão "debugger".
 const SELETOR_ANUNCIO = "#movie_player.ad-showing, #movie_player.ad-interrupting";
 const SELETOR_PULAR =
   ".ytp-skip-ad-button, .ytp-ad-skip-button-modern, .ytp-ad-skip-button, .ytp-ad-skip-button-container button";
@@ -51,6 +52,7 @@ let timerPing = null;
 let timerEstado = null;
 let timerDebounce = null;
 const videosObservados = new WeakSet();
+let pularAtivo = false; // opção "Pular anúncio pelo celular" do popup
 
 // ---------- player ----------
 
@@ -111,6 +113,7 @@ function lerEstado() {
     anuncio: emAnuncio(),
     podePular: !!primeiroVisivel(SELETOR_PULAR),
     curtido: curtido(),
+    pularAtivo,
     versao: VERSAO,
   };
 }
@@ -247,6 +250,18 @@ async function executar(msg) {
       v.volume = Math.min(1, Math.max(0, valor));
       v.muted = v.volume === 0;
       break;
+
+    case "pularAnuncio": {
+      const botao = primeiroVisivel(SELETOR_PULAR);
+      if (!botao) break;
+      // Marca o botão visível para o background achar exatamente ele.
+      botao.setAttribute("data-youtube-remote-pular", "");
+      const r = await mensagemExtensao({ tipo: "pularAnuncio" });
+      botao.removeAttribute("data-youtube-remote-pular");
+      if (!r?.ok) botao.click(); // sem a permissão: o YouTube quase sempre ignora, mas não custa
+      setTimeout(enviarEstado, 800);
+      break;
+    }
 
     case "curtir": {
       const botao = primeiroVisivel(SELETORES.curtir);
@@ -430,6 +445,10 @@ chrome.runtime.onMessage.addListener((msg, _remetente, responder) => {
 });
 
 chrome.storage.onChanged.addListener((mudancas, area) => {
+  if (area === "local" && mudancas.pularAnuncio) {
+    pularAtivo = !!mudancas.pularAnuncio.newValue;
+    agendarEstado();
+  }
   if (area === "local" && mudancas.fila) {
     enviar({ tipo: "fila", itens: mudancas.fila.newValue || [] });
   }
@@ -478,6 +497,9 @@ const timerVigia = setInterval(() => {
 }, 1000);
 
 (async function iniciar() {
+  try {
+    pularAtivo = !!(await chrome.storage.local.get("pularAnuncio")).pularAnuncio;
+  } catch {}
   const r = await mensagemExtensao({ tipo: "obterSala" });
   if (!r?.sala) return;
   sala = r.sala;

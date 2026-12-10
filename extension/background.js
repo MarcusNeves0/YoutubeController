@@ -161,6 +161,55 @@ chrome.storage.onChanged.addListener((mudancas, area) => {
   if (area === "local" && mudancas.fila) atualizarSelo();
 });
 
+// ---------- pular anúncio (opcional) ----------
+// O YouTube ignora clique feito por script no "Pular". Com a permissão opcional "debugger",
+// a extensão faz um clique de verdade: conecta na aba, clica e já desconecta. A faixa
+// "começou a depurar este navegador" do Chrome aparece só nesse instante.
+// Só funciona quando o próprio YouTube já mostra o botão "Pular".
+const PERMISSAO_PULAR = { permissions: ["debugger"] };
+let pulando = false;
+
+function pularAtivo() {
+  return chrome.permissions.contains(PERMISSAO_PULAR);
+}
+
+// O content script não consegue consultar permissões: fica um espelho no storage.
+async function sincronizarPular() {
+  await chrome.storage.local.set({ pularAnuncio: await pularAtivo() });
+}
+chrome.permissions.onAdded.addListener(sincronizarPular);
+chrome.permissions.onRemoved.addListener(sincronizarPular);
+chrome.runtime.onStartup.addListener(sincronizarPular);
+chrome.runtime.onInstalled.addListener(sincronizarPular);
+
+async function cliqueReal(tabId, seletor) {
+  if (!(await pularAtivo())) return { ok: false, erro: "desativado" };
+  if (pulando) return { ok: false, erro: "ocupado" };
+  pulando = true;
+  const alvo = { tabId };
+  try {
+    await chrome.debugger.attach(alvo, "1.3");
+    const cdp = (metodo, params) => chrome.debugger.sendCommand(alvo, metodo, params);
+    const { root } = await cdp("DOM.getDocument", { depth: 0 });
+    const { nodeId } = await cdp("DOM.querySelector", { nodeId: root.nodeId, selector: seletor });
+    if (!nodeId) return { ok: false, erro: "botão não encontrado" };
+    const { quads } = await cdp("DOM.getContentQuads", { nodeId });
+    const q = quads?.[0];
+    if (!q) return { ok: false, erro: "botão sem posição" };
+    const x = (q[0] + q[2] + q[4] + q[6]) / 4;
+    const y = (q[1] + q[3] + q[5] + q[7]) / 4;
+    await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    await cdp("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
+    await cdp("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, erro: String(e?.message || e) };
+  } finally {
+    await chrome.debugger.detach(alvo).catch(() => {});
+    pulando = false;
+  }
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, responder) => {
   (async () => {
     switch (msg?.tipo) {
@@ -196,6 +245,10 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
 
       case "obterAbaAtiva":
         return { abaAtiva: await obterAbaAtiva() };
+
+      case "pularAnuncio":
+        if (!sender.tab) return { ok: false };
+        return cliqueReal(sender.tab.id, "[data-youtube-remote-pular]");
 
       // A busca roda aqui (e não na aba) porque a aba do YouTube Music não pode
       // baixar páginas do www.youtube.com; o service worker pode, pela host_permission.

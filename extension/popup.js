@@ -35,6 +35,36 @@ async function verificarAtualizacao() {
 
 verificarAtualizacao();
 
+// ---------- opção: pular anúncio pelo celular ----------
+// Pede a permissão opcional "debugger" só para quem quiser. O background usa para fazer
+// um clique de verdade no "Pular" (o YouTube ignora clique de script).
+const PERMISSAO_PULAR = { permissions: ["debugger"] };
+let pularAtivo = false;
+
+function mostrarPular() {
+  const botao = document.getElementById("pular-botao");
+  botao.textContent = pularAtivo ? "Desativar" : "Ativar";
+  botao.classList.toggle("ativo", pularAtivo);
+  document.getElementById("pular-descricao").textContent = pularAtivo
+    ? "Ativado. Ao pular, o Chrome mostra por um instante a faixa \u201ccomeçou a depurar este navegador\u201d. É normal."
+    : "Usa uma permissão extra do Chrome (depuração), só para clicar no \u201cPular\u201d quando o YouTube liberar.";
+}
+
+chrome.permissions.contains(PERMISSAO_PULAR).then((ativo) => {
+  pularAtivo = ativo;
+  mostrarPular();
+});
+
+document.getElementById("pular-botao").addEventListener("click", async () => {
+  // O pedido de permissão precisa sair direto do clique, sem esperar nada antes.
+  const pedido = pularAtivo
+    ? chrome.permissions.remove(PERMISSAO_PULAR).then((removeu) => !removeu)
+    : chrome.permissions.request(PERMISSAO_PULAR);
+  pularAtivo = !!(await pedido.catch(() => pularAtivo));
+  await chrome.storage.local.set({ pularAnuncio: pularAtivo });
+  mostrarPular();
+});
+
 (async function () {
   const elQr = document.getElementById("qr");
   const elLink = document.getElementById("link");

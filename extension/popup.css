@@ -84,6 +84,33 @@ h1 { font-size: 16px; margin: 0 0 4px; }
 .status { margin: 12px 0 0; font-size: 13px; color: #aaa; }
 .status.erro { color: #ff8a80; }
 
+.opcao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 10px;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  text-align: left;
+}
+.opcao-texto { flex: 1; min-width: 0; font-size: 12px; }
+.opcao-texto b { display: block; font-size: 13px; margin-bottom: 2px; }
+.opcao-texto span { color: #999; font-size: 11px; line-height: 1.35; display: block; }
+.opcao-botao {
+  flex: none;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #3ea6ff;
+  color: #0f0f0f;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.opcao-botao.ativo { background: transparent; border: 1px solid #3a3a3a; color: #f1f1f1; font-weight: 400; }
+
 .novo-codigo {
   margin-top: 14px;
   padding: 6px 12px;

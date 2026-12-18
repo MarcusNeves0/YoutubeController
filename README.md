@@ -122,3 +122,15 @@ No PC também dá para colocar na fila: clique com o **botão direito** numa min
 ## Próximos passos
 
 - [ ] Publicar na Chrome Web Store
+
+## Privacidade
+
+Sem conta, sem cookies e sem ferramentas de análise. O servidor só repassa os comandos entre o celular e o PC, sem gravar nada. Os detalhes estão na [política de privacidade](https://youtubecontroller.pages.dev/privacidade).
+
+## Hospedar o seu próprio servidor
+
+Por padrão, a extensão usa o servidor deste projeto. Para usar o seu (com a sua própria cota grátis da Cloudflare), siga o [SETUP.md](SETUP.md).
+
+## Licença
+
+[MIT](LICENSE). O YouTube Remote é um projeto independente, sem ligação com o YouTube ou o Google.

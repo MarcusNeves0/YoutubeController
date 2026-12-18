@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f0f0f">
+  <title>Privacidade · YouTube Remote</title>
+  <meta name="description" content="O que o YouTube Remote guarda e o que não guarda.">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icones/favicon-32.png">
+  <link rel="stylesheet" href="/instalar.css">
+</head>
+<body>
+  <header class="topo">
+    <a href="/instalar" class="topo-link"><img src="/icones/icone-192.png" alt="" width="40" height="40"></a>
+    <span>YouTube Remote</span>
+  </header>
+
+  <main class="texto">
+    <h1>Política de privacidade</h1>
+    <p class="atualizado">Atualizada em 17 de dezembro de 2026</p>
+
+    <p class="resumo">Resumo: o YouTube Remote <b>não tem conta, não pede dados pessoais, não usa cookies nem ferramentas de análise</b> e não vende nem compartilha nada com ninguém. Ele só repassa os comandos entre o seu celular e o seu PC.</p>
+
+    <h2>Na extensão (no seu PC)</h2>
+    <ul>
+      <li><b>O que ela lê:</b> só as abas do <code>youtube.com</code> e do <code>music.youtube.com</code>. Ela lê o título, o canal, a capa, o tempo e o volume do vídeo que está tocando, para mostrar no celular, e aperta os botões do player quando você manda pelo celular.</li>
+      <li><b>O que ela guarda</b> (no armazenamento do próprio navegador): o código da sua sala, que é um número aleatório, a sua fila de vídeos e se a opção "Pular anúncio pelo celular" está ligada.</li>
+      <li><b>Busca:</b> quando você busca pelo celular, a extensão abre a página de busca do YouTube pelo seu navegador, como se você tivesse buscado no PC. Ao adicionar um link à fila pelo botão direito, ela consulta o título no próprio YouTube.</li>
+      <li><b>Permissão de depuração:</b> só é usada se você ativar "Pular anúncio pelo celular", e só para clicar no botão "Pular" da aba do YouTube. Desligada, nunca é usada.</li>
+    </ul>
+
+    <h2>No site do celular</h2>
+    <ul>
+      <li>Guarda, só no seu celular, a lista "Meus PCs" (o código de cada sala e o nome que você deu).</li>
+      <li>Não tem cookies nem ferramentas de análise.</li>
+    </ul>
+
+    <h2>No servidor</h2>
+    <p>O servidor roda na Cloudflare e serve para ligar o celular ao PC.</p>
+    <ul>
+      <li><b>Comandos e estado do player</b> (o que está tocando, buscas, fila) passam pelo servidor em tempo real e <b>não são gravados</b>.</li>
+      <li><b>Código curto de pareamento:</b> fica guardado com o código da sala por até 10 minutos e é apagado assim que é usado ou vence.</li>
+      <li><b>Limite de tentativas:</b> para evitar que alguém fique chutando códigos, o servidor conta quantas tentativas vêm de cada endereço IP. Essa contagem é apagada em 1 minuto.</li>
+      <li>Como em qualquer site, a Cloudflare pode registrar dados técnicos de acesso (como IP e horário), conforme a <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">política de privacidade da Cloudflare</a>.</li>
+    </ul>
+
+    <h2>Você no controle</h2>
+    <ul>
+      <li><b>Gerar novo código</b>, no ícone da extensão, desconecta na hora todos os celulares ligados àquele PC.</li>
+      <li>No celular, você pode remover qualquer PC da lista em "Meus PCs".</li>
+      <li>Desinstalar a extensão apaga tudo o que ela guardou no PC.</li>
+    </ul>
+
+    <h2>Código aberto</h2>
+    <p>Todo o código está disponível em <a href="https://github.com/MarcusNeves0/YoutubeController" rel="noopener">github.com/MarcusNeves0/YoutubeController</a>. Dúvidas ou problemas podem ser enviados por lá, na aba <i>Issues</i>.</p>
+
+    <p class="dica">O YouTube Remote é um projeto independente, sem ligação com o YouTube ou o Google.</p>
+  </main>
+
+  <footer class="rodape"><a href="/instalar">Instalar</a> · YouTube Remote · sem conta, sem cadastro, sem pedir dados</footer>
+</body>
+</html>

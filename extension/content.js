@@ -53,6 +53,11 @@ let timerEstado = null;
 let timerDebounce = null;
 const videosObservados = new WeakSet();
 let pularAtivo = false; // opção "Pular anúncio pelo celular" do popup
+// Quantos celulares estão na sala (o Worker avisa). Sem ninguém olhando, a aba não manda
+// atualizações: assim o servidor hiberna e não gasta a cota do plano grátis.
+// null = ainda não sabemos (ou Worker antigo): manda como antes.
+let celulares = null;
+const temQuemOlhe = () => celulares === null || celulares > 0;
 
 // ---------- player ----------
 
@@ -334,9 +339,9 @@ function enviar(obj) {
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
 }
 
-function enviarEstado() {
+function enviarEstado(forcar) {
   observarVideo();
-  enviar(lerEstado());
+  if (forcar === true || temQuemOlhe()) enviar(lerEstado());
 }
 
 // Junta vários eventos seguidos numa mensagem só.
@@ -357,6 +362,7 @@ function conectar() {
 
   socket.onopen = () => {
     tentativas = 0;
+    celulares = null; // o Worker manda a contagem logo em seguida
     enviarEstado();
     enviarFila();
     clearInterval(timerPing);
@@ -364,7 +370,7 @@ function conectar() {
     clearInterval(timerEstado);
     timerEstado = setInterval(() => {
       const v = video();
-      if (v && !v.paused) enviarEstado(); // corrige a diferença de tempo no celular
+      if (v && !v.paused && temQuemOlhe()) enviarEstado(); // corrige a diferença de tempo no celular
     }, ESTADO_PERIODICO_MS);
   };
 
@@ -376,8 +382,9 @@ function conectar() {
       return;
     }
     if (msg.tipo === "cmd") executar(msg);
+    else if (msg.tipo === "celulares") celulares = Math.max(0, Number(msg.n) || 0);
     else if (msg.tipo === "pedirEstado") {
-      enviarEstado();
+      enviarEstado(true);
       enviarFila();
     }
   };
@@ -449,7 +456,7 @@ chrome.storage.onChanged.addListener((mudancas, area) => {
     pularAtivo = !!mudancas.pularAnuncio.newValue;
     agendarEstado();
   }
-  if (area === "local" && mudancas.fila) {
+  if (area === "local" && mudancas.fila && temQuemOlhe()) {
     enviar({ tipo: "fila", itens: mudancas.fila.newValue || [] });
   }
   if (area === "local" && mudancas.sala?.newValue && mudancas.sala.newValue !== sala) {

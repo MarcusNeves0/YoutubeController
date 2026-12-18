@@ -162,7 +162,8 @@ function conectar() {
     pcOnline = false;
     clearInterval(timerPing);
     atualizarConexao();
-    agendarReconexao();
+    // Em segundo plano não reconecta: volta sozinho quando a pessoa abrir o app de novo.
+    if (document.visibilityState !== "hidden") agendarReconexao();
   };
 }
 
@@ -183,9 +184,24 @@ function comando(acao, valor, extras) {
   enviar(msg);
 }
 
-// O navegador do celular costuma derrubar a conexão quando a tela apaga.
+// App em segundo plano (outro app, tela apagada): depois de um tempo, desconecta.
+// Sem celular na sala, a extensão para de mandar atualizações e o servidor hiberna
+// (economiza a cota do plano grátis). Ao voltar, reconecta na hora.
+const DESCONECTAR_EM_SEGUNDO_PLANO_MS = 30000;
+let timerSegundoPlano = null;
+
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && !ws && !revogado) {
+  clearTimeout(timerSegundoPlano);
+  if (document.visibilityState === "hidden") {
+    timerSegundoPlano = setTimeout(() => {
+      if (document.visibilityState !== "hidden" || !ws) return;
+      clearTimeout(timerReconexao);
+      ws.close(1000, "App em segundo plano");
+    }, DESCONECTAR_EM_SEGUNDO_PLANO_MS);
+    return;
+  }
+  // O navegador do celular também costuma derrubar a conexão quando a tela apaga.
+  if (!ws && !revogado && sala) {
     tentativas = 0;
     conectar();
   }

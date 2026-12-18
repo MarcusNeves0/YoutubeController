@@ -230,11 +230,17 @@ export class Sala extends DurableObject {
 
     if (papel === "pc") {
       this.enviar("celular", { tipo: "presenca", pc: true });
+      // O PC só manda atualizações quando tem celular olhando (economiza a cota do plano grátis:
+      // sem mensagens, o Durable Object hiberna e não conta tempo).
+      this.enviarPara(servidor, { tipo: "celulares", n: this.abertos("celular").length });
     } else {
       const pcOnline = this.abertos("pc").length > 0;
       this.enviarPara(servidor, { tipo: "presenca", pc: pcOnline });
-      // Pede para o PC mandar o estado atual para quem acabou de chegar.
-      if (pcOnline) this.enviar("pc", { tipo: "pedirEstado" });
+      if (pcOnline) {
+        this.enviar("pc", { tipo: "celulares", n: this.abertos("celular").length });
+        // Pede para o PC mandar o estado atual para quem acabou de chegar.
+        this.enviar("pc", { tipo: "pedirEstado" });
+      }
     }
 
     return new Response(null, { status: 101, webSocket: cliente });
@@ -280,6 +286,8 @@ export class Sala extends DurableObject {
     const papel = this.ctx.getTags(ws)[0];
     if (papel === "pc" && this.abertos("pc", ws).length === 0) {
       this.enviar("celular", { tipo: "presenca", pc: false });
+    } else if (papel === "celular") {
+      this.enviar("pc", { tipo: "celulares", n: this.abertos("celular", ws).length });
     }
   }
 
